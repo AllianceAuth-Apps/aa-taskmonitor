@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa: E402
 """Script for creating generated task logs for testing."""
 
 import os

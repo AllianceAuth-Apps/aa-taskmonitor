@@ -1,14 +1,12 @@
 """Container for caching the reports data used in views."""
 
-# pylint: disable = missing-class-docstring
-
 import datetime as dt
 import inspect
 import re
 import sys
 from collections import defaultdict
+from collections.abc import Callable, Iterable
 from statistics import mean
-from typing import Callable, Iterable, List, Optional, Tuple
 
 from django.core.cache import cache
 from django.db.models import Avg, Count, F, Max, Sum, Value
@@ -74,14 +72,14 @@ class _CachedReport:
         """Clear the cache."""
         cache.delete(self.cache_key)
 
-    def last_update_at(self) -> Optional[dt.datetime]:
+    def last_update_at(self) -> dt.datetime | None:
         """When the cache was last updated or None if there is no cache."""
         ttl = self._ttl()
         if not ttl:
             return None
         return timezone.now() - dt.timedelta(seconds=max(0, self.timeout - ttl))
 
-    def next_update_at(self) -> Optional[dt.datetime]:
+    def next_update_at(self) -> dt.datetime | None:
         """When the cache will be updated next (earliest) or None if no cache."""
         ttl = self._ttl()
         if not ttl:
@@ -94,12 +92,12 @@ class _CachedReport:
 
     def _calc_data(self):
         """Calculate data."""
-        raise NotImplementedError()
+        raise NotImplementedError
 
     @staticmethod
     def _truncate_minutes(
         func: Callable, qs: Iterable, minutes: int = 1
-    ) -> List[Tuple[int, int]]:
+    ) -> list[tuple[int, int]]:
         """Truncate data to one aggregated value over a span of minutes.
 
         Result will be sorted ascending by datetime.
@@ -127,7 +125,7 @@ class _CachedReport:
             data_raw[x_timestamp].append(y)
         data_raw = dict(sorted(data_raw.items()))
         my_data = [
-            tuple([x, int(round(_func_or_zero(func, values), 0))])
+            (x, int(round(_func_or_zero(func, values), 0)))
             for x, values in data_raw.items()
         ]
         return my_data
@@ -262,8 +260,9 @@ class TaskRunsByApp(_CachedReport):
                     if i > MAX_APPS_COUNT
                 )
             )
-            return my_data[:MAX_APPS_COUNT] + [
-                {"name": APP_NAME_OTHERS, "y": others_y, "url": "#"}
+            return [
+                *my_data[:MAX_APPS_COUNT],
+                {"name": APP_NAME_OTHERS, "y": others_y, "url": "#"},
             ]
         return my_data
 
@@ -498,7 +497,7 @@ def report_data(report_name: str, use_cache: bool = True):
     return report(report_name).data(use_cache)
 
 
-def reports() -> List[_CachedReport]:
+def reports() -> list[_CachedReport]:
     """List of all cached reports."""
     return _reports.values()
 

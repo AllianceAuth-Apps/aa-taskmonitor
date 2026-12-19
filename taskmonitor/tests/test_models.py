@@ -1,6 +1,5 @@
 import datetime as dt
 import json
-from typing import List
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -409,7 +408,7 @@ class TestQueuedTask(TestCase):
             QueuedTask.from_dict(queued_task_raw, 9)
 
 
-def make_dto_list(objs) -> List[QueuedTaskShort]:
+def make_dto_list(objs) -> list[QueuedTaskShort]:
     """Convert list of raw tasks into task DTOs."""
     return [QueuedTaskShort.from_dict(obj) for obj in objs]
 

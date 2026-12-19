@@ -1,7 +1,7 @@
 """Fake exceptions with traceback for tests."""
 
 
-class FakeCode(object):
+class FakeCode:
     """A fake code object for tests."""
 
     def __init__(self, co_filename, co_name):
@@ -9,7 +9,7 @@ class FakeCode(object):
         self.co_name = co_name
 
 
-class FakeFrame(object):
+class FakeFrame:
     """A fake frame for tests."""
 
     def __init__(self, f_code, f_globals):
@@ -17,7 +17,7 @@ class FakeFrame(object):
         self.f_globals = f_globals
 
 
-class FakeTraceback(object):
+class FakeTraceback:
     """A fake traceback for tests."""
 
     def __init__(self, frames, line_nums):
@@ -33,6 +33,7 @@ class FakeTraceback(object):
     def tb_next(self):
         if len(self._frames) > 1:
             return FakeTraceback(self._frames[1:], self._line_nums[1:])
+        return None
 
 
 class FakeException(Exception):

@@ -6,7 +6,6 @@ import taskmonitor.core.json_encoders
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
         ("taskmonitor", "0008_taskstatistic"),
     ]

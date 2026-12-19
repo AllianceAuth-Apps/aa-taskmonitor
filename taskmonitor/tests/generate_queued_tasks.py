@@ -1,4 +1,4 @@
-# flake8: noqa
+# ruff: noqa: E402
 """Script for adding lots of tasks to the queue for testing."""
 
 import os

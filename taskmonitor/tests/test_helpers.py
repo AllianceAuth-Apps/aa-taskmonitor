@@ -121,7 +121,7 @@ class TestCompressList(TestCase):
 
     def test_should_compress_list_of_empty_containers(self):
         # when
-        result = compress_list([[], {}, tuple(), set()])
+        result = compress_list([[], {}, (), set()])
         # then
         self.assertListEqual(result, [])
 

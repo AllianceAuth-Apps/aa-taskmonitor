@@ -60,7 +60,7 @@ def delete_stale_tasklogs():
     stale_logs_pks = list(stale_logs.values_list("pk", flat=True))
     for pks_to_delete in chunks(stale_logs_pks, TASKMONITOR_DELETE_STALE_BATCH_SIZE):
         qs_to_delete = TaskLog.objects.filter(pk__in=pks_to_delete)
-        qs_to_delete._raw_delete(qs_to_delete.db)  # pylint: disable = protected-access
+        qs_to_delete._raw_delete(qs_to_delete.db)
         logger.info("Deleted %d stale task logs.", len(pks_to_delete))
 
 
@@ -80,7 +80,7 @@ def refresh_cached_data():
 def refresh_single_report_cache(report_name: str):
     """Refresh cache for given report."""
     cached_reports.report(report_name).refresh_cache()
-    logger.info(f"Refreshed reports cache of {report_name}.")
+    logger.info("Refreshed reports cache of %s.", report_name)
 
 
 @shared_task(base=QueueOnce)

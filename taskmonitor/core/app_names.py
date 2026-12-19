@@ -25,7 +25,7 @@ def _extract_app_name(task_name: str):
     try:
         idx = parts.index("tasks")
     except ValueError:
-        if len(parts) == 2:
+        if len(parts) == 2:  # noqa: PLR2004
             return parts[0]
         return ""
 

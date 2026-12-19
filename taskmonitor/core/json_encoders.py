@@ -12,6 +12,7 @@ class UniversalJSONEncoder(json.JSONEncoder):
     """
 
     def default(self, o):
+        """Return a serializable version of the object."""
         if isinstance(o, (datetime, date)):
             return o.isoformat()
 

@@ -80,6 +80,7 @@ def admin_taskmonitor_reports(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_taskreport", raise_exception=True)
+@require_POST
 def admin_taskmonitor_reports_clear_cache(request):
     """Reload the reports page with cleared cache."""
     cached_reports.clear_cache()
@@ -89,6 +90,7 @@ def admin_taskmonitor_reports_clear_cache(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_taskreport", raise_exception=True)
+@require_POST
 def admin_taskmonitor_reports_recalculation(request):
     """Start the reports recalculation."""
     tasks.refresh_cached_data.apply_async(priority=tasks.DEFAULT_TASK_PRIORITY)
@@ -165,6 +167,7 @@ def admin_queued_task_purge(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_queuedtask", raise_exception=True)
+@require_POST
 def admin_queued_task_clear_cache(request):
     """Clear the cache for queued tasks."""
     celery_queues.tasks_cache.clear()
@@ -174,6 +177,7 @@ def admin_queued_task_clear_cache(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_taskstatistic", raise_exception=True)
+@require_POST
 def admin_taskmonitor_statistics_clear_cache(request):
     """Reload the reports page with cleared cache."""
     TaskStatistic.objects.clear_cache()

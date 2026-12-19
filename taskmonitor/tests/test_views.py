@@ -271,6 +271,58 @@ class TestReportsPermission(TestCase):
                 self.assertContains(response, 'class="theme-toggle"')
                 self.assertContains(response, 'id="nav-sidebar"')
 
+    def test_should_recalculate_reports_with_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.post(
+            reverse("taskmonitor:admin_taskmonitor_reports_recalculation")
+        )
+        # then
+        self.assertEqual(response.status_code, 302)
+        mock_refresh_cached_data.apply_async.assert_called_once()
+
+    def test_should_clear_reports_cache_with_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.post(
+            reverse("taskmonitor:admin_taskmonitor_reports_clear_cache")
+        )
+        # then
+        self.assertEqual(response.status_code, 302)
+        mock_cached_reports.clear_cache.assert_called_once_with()
+
+    def test_should_not_recalculate_or_clear_cache_via_get(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        for name in (
+            "admin_taskmonitor_reports_recalculation",
+            "admin_taskmonitor_reports_clear_cache",
+        ):
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}"))
+                # then
+                self.assertEqual(response.status_code, 405)
+        mock_refresh_cached_data.apply_async.assert_not_called()
+        mock_cached_reports.clear_cache.assert_not_called()
+
     def test_should_show_task_logs_button_with_permission(
         self, mock_cached_reports, mock_refresh_cached_data
     ):
@@ -364,7 +416,9 @@ class TestClearCachePermission(TestCase):
         )
         self.client.force_login(user)
         # when
-        response = self.client.get(reverse("taskmonitor:admin_queued_task_clear_cache"))
+        response = self.client.post(
+            reverse("taskmonitor:admin_queued_task_clear_cache")
+        )
         # then
         self.assertEqual(response.status_code, 302)
         mock_celery_queues.tasks_cache.clear.assert_called_once_with()
@@ -378,12 +432,36 @@ class TestClearCachePermission(TestCase):
         )
         self.client.force_login(user)
         # when
-        response = self.client.get(
+        response = self.client.post(
             reverse("taskmonitor:admin_taskmonitor_statistics_clear_cache")
         )
         # then
         self.assertEqual(response.status_code, 302)
         mock_TaskStatistic.objects.clear_cache.assert_called_once_with()
+
+    def test_should_not_clear_caches_via_get(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=[
+                "taskmonitor.view_queuedtask",
+                "taskmonitor.view_taskstatistic",
+            ],
+        )
+        self.client.force_login(user)
+        for name in (
+            "admin_queued_task_clear_cache",
+            "admin_taskmonitor_statistics_clear_cache",
+        ):
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}"))
+                # then
+                self.assertEqual(response.status_code, 405)
+        mock_celery_queues.tasks_cache.clear.assert_not_called()
+        mock_TaskStatistic.objects.clear_cache.assert_not_called()
 
     def test_should_not_clear_caches_without_permission(
         self, mock_celery_queues, mock_TaskStatistic

@@ -11,9 +11,12 @@
 {% block object-tools-items %}
     {{ block.super }}
     <li>
-        <a href="{% url 'taskmonitor:admin_queued_task_clear_cache' %}">
-            {% translate "Clear cache" %}
-        </a>
+        <form method="post" action="{% url 'taskmonitor:admin_queued_task_clear_cache' %}">
+            {% csrf_token %}
+            <button type="submit" class="object-tools-button">
+                {% translate "Clear cache" %}
+            </button>
+        </form>
     </li>
     {% if perms.taskmonitor.delete_queuedtask %}
         <li>

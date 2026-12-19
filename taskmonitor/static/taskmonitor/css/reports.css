@@ -2,8 +2,10 @@
     display: none;
 }
 
-.float-right {
-    float: right
+.report-actions {
+    display: flex;
+    float: right;
+    gap: 7px;
 }
 
 /* we need to overwrite this rule from changelist.css */

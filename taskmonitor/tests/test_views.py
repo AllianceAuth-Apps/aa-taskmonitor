@@ -3,11 +3,11 @@ from unittest.mock import patch
 import pytz
 
 from django.core.cache import cache
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testdata_factories import UserFactory
+from app_utils.testdata_factories import UserFactory, UserMainFactory
 
 from taskmonitor import views
 from taskmonitor.models import TaskLog
@@ -105,3 +105,96 @@ class TestAdminUi(TestCase):
         response = views.admin_taskmonitor_reports(request)
         # then
         self.assertEqual(response.status_code, 200)
+
+
+@patch(MODULE_PATH + ".celery_queues", spec=True)
+class TestQueuedTaskPurge(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.url = reverse("taskmonitor:admin_queued_task_purge")
+        cls.user = UserMainFactory(is_staff=True)
+        cls.user_with_permission = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.delete_queuedtask"]
+        )
+
+    def test_should_purge_queue(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        self.client.force_login(self.user_with_permission)
+        # when
+        response = self.client.post(self.url)
+        # then
+        self.assertRedirects(
+            response,
+            reverse("admin:taskmonitor_queuedtask_changelist"),
+            fetch_redirect_response=False,
+        )
+        mock_celery_queues.clear_tasks.assert_called_once_with()
+
+    def test_should_not_purge_queue_without_permission(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        self.client.force_login(self.user)
+        # when
+        response = self.client.post(self.url)
+        # then
+        self.assertEqual(response.status_code, 403)
+        mock_celery_queues.clear_tasks.assert_not_called()
+
+    def test_should_not_purge_queue_on_get(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        self.client.force_login(self.user_with_permission)
+        # when
+        response = self.client.get(self.url)
+        # then
+        self.assertEqual(response.status_code, 405)
+        mock_celery_queues.clear_tasks.assert_not_called()
+
+    def test_should_not_purge_queue_without_csrf_token(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user_with_permission)
+        # when
+        response = client.post(self.url)
+        # then
+        self.assertEqual(response.status_code, 403)
+        mock_celery_queues.clear_tasks.assert_not_called()
+
+
+class TestQueuedTaskPurgeButton(TestCase):
+    def setUp(self) -> None:
+        patcher = patch("taskmonitor.core.celery_queues.queue_length", return_value=0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch("taskmonitor.core.celery_queues.fetch_tasks", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_should_show_button_with_permission(self):
+        # given
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=[
+                "taskmonitor.view_queuedtask",
+                "taskmonitor.delete_queuedtask",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_queuedtask_changelist"))
+        # then
+        self.assertContains(response, reverse("taskmonitor:admin_queued_task_purge"))
+
+    def test_should_not_show_button_without_permission(self):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_queuedtask"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_queuedtask_changelist"))
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("taskmonitor:admin_queued_task_purge"))

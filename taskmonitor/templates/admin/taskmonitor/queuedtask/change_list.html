@@ -16,13 +16,18 @@
             {% translate "Clear cache" %}
         </a>
     </li>
-    <li>
-        <a href="{% url 'taskmonitor:admin_queued_task_purge' %}"
-            onclick="return confirm('Are you sure you want to purge the queue?')"
-            class="btn btn-high">
-            {% translate "Purge queue" %}
-        </a>
-    </li>
+    {% if perms.taskmonitor.delete_queuedtask %}
+        <li>
+            <form method="post"
+                action="{% url 'taskmonitor:admin_queued_task_purge' %}"
+                onsubmit="return confirm('Are you sure you want to purge the queue?')">
+                {% csrf_token %}
+                <button type="submit" class="object-tools-button">
+                    {% translate "Purge queue" %}
+                </button>
+            </form>
+        </li>
+    {% endif %}
 {% endblock %}
 
 {% block content %}

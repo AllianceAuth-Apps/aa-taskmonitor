@@ -5,9 +5,10 @@ import csv
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from allianceauth import NAME as SITE_HEADER
 from allianceauth.services.hooks import get_extension_logger
@@ -142,6 +143,8 @@ def admin_taskmonitor_report_debug(request, report_name: str):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.delete_queuedtask", raise_exception=True)
+@require_POST
 def admin_queued_task_purge(request):
     """Purge the task queue."""
     queue_length = celery_queues.queue_length()

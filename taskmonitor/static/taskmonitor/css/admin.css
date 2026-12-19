@@ -34,6 +34,29 @@
     text-align: right;
 }
 
+/* object tools: Django styles links only, so buttons need the same look */
+
+.object-tools-button {
+    display: block;
+    padding: 3px 12px;
+    border: none;
+    border-radius: 15px;
+    background: var(--object-tools-bg);
+    color: var(--object-tools-fg);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    line-height: inherit;
+    text-transform: uppercase;
+}
+
+.object-tools-button:focus,
+.object-tools-button:hover {
+    background: var(--object-tools-hover-bg);
+}
+
 /* result list */
 
 #result_list {

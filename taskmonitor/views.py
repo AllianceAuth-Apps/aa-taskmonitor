@@ -162,6 +162,7 @@ def admin_queued_task_purge(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_queuedtask", raise_exception=True)
 def admin_queued_task_clear_cache(request):
     """Clear the cache for queued tasks."""
     celery_queues.tasks_cache.clear()
@@ -170,6 +171,7 @@ def admin_queued_task_clear_cache(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskstatistic", raise_exception=True)
 def admin_taskmonitor_statistics_clear_cache(request):
     """Reload the reports page with cleared cache."""
     TaskStatistic.objects.clear_cache()

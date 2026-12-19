@@ -329,3 +329,53 @@ class TestReportsButton(TestCase):
         self.assertNotContains(
             response, reverse("taskmonitor:admin_taskmonitor_reports")
         )
+
+
+@patch(MODULE_PATH + ".TaskStatistic", spec=True)
+@patch(MODULE_PATH + ".celery_queues", spec=True)
+class TestClearCachePermission(TestCase):
+    def test_should_clear_queued_tasks_cache_with_permission(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_queuedtask"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_queued_task_clear_cache"))
+        # then
+        self.assertEqual(response.status_code, 302)
+        mock_celery_queues.tasks_cache.clear.assert_called_once_with()
+
+    def test_should_clear_statistics_cache_with_permission(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskstatistic"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            reverse("taskmonitor:admin_taskmonitor_statistics_clear_cache")
+        )
+        # then
+        self.assertEqual(response.status_code, 302)
+        mock_TaskStatistic.objects.clear_cache.assert_called_once_with()
+
+    def test_should_not_clear_caches_without_permission(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        self.client.force_login(UserMainFactory(is_staff=True))
+        for name in (
+            "admin_queued_task_clear_cache",
+            "admin_taskmonitor_statistics_clear_cache",
+        ):
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}"))
+                # then
+                self.assertEqual(response.status_code, 403)
+        mock_celery_queues.tasks_cache.clear.assert_not_called()
+        mock_TaskStatistic.objects.clear_cache.assert_not_called()

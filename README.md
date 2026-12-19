@@ -112,7 +112,7 @@ python manage.py taskmonitorctl inspect logs
 Or for example you can purge your task queue with:
 
 ```bash
-python manage.py taskmonitorctl purge queue
+python manage.py taskmonitorctl purge queue --all
 ```
 
 To get an overview of available commands run:

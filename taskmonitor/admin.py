@@ -228,7 +228,10 @@ class TaskLogAdmin(admin.ModelAdmin):
     def _timestamp(self, obj: TaskLog) -> str:
         return obj.timestamp_formatted
 
-    @admin.action(description="Delete selected entries (NO CONFIRMATION!")
+    @admin.action(
+        description="Delete selected entries (NO CONFIRMATION!)",
+        permissions=["delete"],
+    )
     def delete_selected_2(self, request, queryset):
         entries_count = queryset.count()
         queryset._raw_delete(queryset.db)

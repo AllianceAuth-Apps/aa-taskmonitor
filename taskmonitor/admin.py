@@ -166,16 +166,6 @@ class TaskLogAdmin(admin.ModelAdmin):
             del actions["delete_selected"]
         return actions
 
-    def get_readonly_fields(self, request, obj=None):
-        try:
-            field = [f for f in TaskLog._meta.fields if f.name == "kwargs"]
-            if len(field) > 0:
-                field = field[0]
-                field.help_text = "some special help text"
-        except Exception:  # noqa: BLE001, S110
-            pass
-        return self.readonly_fields
-
     def changelist_view(self, request, extra_context=None):
         extra_context = extra_context or {}
         extra_context.update(_task_log_stats())

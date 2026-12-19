@@ -118,7 +118,7 @@ class Command(BaseCommand):
             sys.exit(1)
 
     def _clear_line(self):
-        self.stdout.write("" * 70, ending="\r")
+        self.stdout.write(" " * 70, ending="\r")
 
     def purge_queue(self, options):
         """Purge all or selected tasks from the queue."""
@@ -214,11 +214,11 @@ class Command(BaseCommand):
                 "The queue is very large. Do you still want to gather statistics?"
             )
         self.stdout.write("Fetching data from queue...", ending="\r")
-        self._clear_line()
         tasks = [
             (task.app_name, task.name)
             for task in celery_queues._fetch_task_from_all_queues()
         ]
+        self._clear_line()
         self.stdout.write("Queued tasks grouped by app counts in descending order:")
         grouped_names = (o[0] for o in tasks)
         self._render_field_counts(grouped_names)
@@ -253,7 +253,4 @@ class Command(BaseCommand):
         target = options[Token.TARGET.value]
 
         method = f"{command}_{target}"
-        try:
-            getattr(self, method)(options)
-        except AttributeError:
-            raise NotImplementedError(method) from None
+        getattr(self, method)(options)

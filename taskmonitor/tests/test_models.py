@@ -2,6 +2,7 @@ import datetime as dt
 import json
 from unittest.mock import patch
 
+from django.db import transaction
 from django.test import TestCase
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -290,6 +291,80 @@ class TestTaskLogManager_CreateFromTask(TestCase):
             )
         # then
         self.assertListEqual(obj.result, [1, [1, 2], 3])
+
+    def test_should_store_set_result_as_list(self):
+        for value in ({1}, frozenset({1})):
+            with self.subTest(type=type(value).__name__):
+                # when
+                obj = self._create_from_task_with_result(value)
+                # then
+                obj.refresh_from_db()
+                self.assertEqual(obj.result, [1])
+
+    def test_should_store_nested_set_result_as_list(self):
+        # when
+        with patch(MANAGERS_PATH + ".TASKMONITOR_TRUNCATE_NESTED_DATA", False):
+            obj = self._create_from_task_with_result({"a": {1}})
+        # then
+        obj.refresh_from_db()
+        self.assertEqual(obj.result, {"a": [1]})
+
+    def test_should_truncate_nested_sets_in_result(self):
+        for value in ({1}, frozenset({1})):
+            with self.subTest(type=type(value).__name__):
+                # when
+                with patch(MANAGERS_PATH + ".TASKMONITOR_TRUNCATE_NESTED_DATA", True):
+                    obj = self._create_from_task_with_result({"a": value, "b": 2})
+                # then
+                obj.refresh_from_db()
+                self.assertEqual(obj.result, {"a": [], "b": 2})
+
+    def test_should_discard_custom_objects_in_result(self):
+        # given
+        class Token:
+            def __init__(self):
+                self.refresh_token = "secret"
+
+        for value in (Token(), {Token()}, {"a": Token()}):
+            with self.subTest(type=type(value).__name__):
+                # when
+                obj = self._create_from_task_with_result(value)
+                # then
+                obj.refresh_from_db()
+                self.assertIsNone(obj.result)
+
+    def test_should_discard_result_with_circular_reference(self):
+        # given
+        value = []
+        value.append(value)
+        # when
+        obj = self._create_from_task_with_result(value)
+        # then
+        obj.refresh_from_db()
+        self.assertIsNone(obj.result)
+
+    def test_should_discard_result_with_non_finite_numbers(self):
+        for value in (float("nan"), float("inf"), [float("-inf")], {float("inf")}):
+            with self.subTest(value=value):
+                # when
+                with transaction.atomic():
+                    obj = self._create_from_task_with_result(value)
+                # then
+                obj.refresh_from_db()
+                self.assertIsNone(obj.result)
+
+    def _create_from_task_with_result(self, value) -> TaskLog:
+        task = TaskLogFactory.build(state=TaskLog.State.SUCCESS)
+        return TaskLog.objects.create_from_task(
+            task_id=str(task.task_id),
+            task_name=task.task_name,
+            state=task.state,
+            priority=task.priority,
+            retries=task.retries,
+            args=task.args,
+            kwargs=task.kwargs,
+            result=value,
+        )
 
     def test_should_handle_args_is_none(self):
         # given

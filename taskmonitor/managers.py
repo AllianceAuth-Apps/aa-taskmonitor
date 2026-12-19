@@ -6,7 +6,6 @@ import traceback as tb
 from uuid import UUID
 
 from django.core.cache import cache
-from django.core.serializers.json import DjangoJSONEncoder
 from django.db import models
 from django.db.models import Avg, Count, F, Max, Min, Q, Sum
 from django.db.models.functions import TruncMinute
@@ -23,6 +22,7 @@ from taskmonitor.app_settings import (
     TASKMONITOR_TRUNCATE_NESTED_DATA,
 )
 from taskmonitor.core import app_names, celery_queues
+from taskmonitor.core.json_encoders import ResultJSONEncoder
 from taskmonitor.core.list_queryset import ListAsQuerySet
 from taskmonitor.helpers import truncate_dict, truncate_list, truncate_result
 
@@ -157,8 +157,8 @@ class TaskLogManagerBase(TableSizeMixin, models.Manager):
             truncate_dict(kwargs) if TASKMONITOR_TRUNCATE_NESTED_DATA else kwargs
         )
         try:
-            json.dumps(result, cls=DjangoJSONEncoder)
-        except TypeError:
+            json.dumps(result, cls=ResultJSONEncoder, allow_nan=False)
+        except (TypeError, ValueError):
             logger.warning(
                 "%s [%s]: Result was not JSON serializable and therefore discarded.",
                 task_name,

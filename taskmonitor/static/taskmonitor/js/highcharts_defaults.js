@@ -1,6 +1,6 @@
 /*
  * Global defaults incl. a dark mode theme
- * Dark mode theme is automatically activated based on media query
+ * Dark mode theme is activated when the admin site is shown in dark mode
  *
 **/
 
@@ -50,8 +50,17 @@ Highcharts.theme = {
 	],
 }
 
-const matchesDarkMode = window.matchMedia("(prefers-color-scheme: dark)");
-if (matchesDarkMode.matches) {
+/** Whether the admin site is shown in dark mode. "auto" follows the OS. */
+function isDarkMode() {
+	// Django 4.2 sets data-theme too late for us, so read the stored theme
+	const theme = localStorage.getItem('theme');
+	if (theme === 'dark' || theme === 'light') {
+		return theme === 'dark';
+	}
+	return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+if (isDarkMode()) {
 	// Dark mode styling
 	const normalTextColor = '#eeeeee'; //'#9F9F9F'
 	const backgroundColor = '#121212';
@@ -269,13 +278,6 @@ if (matchesDarkMode.matches) {
 		contrastTextColor: '#F0F0F3',
 		maskColor: 'rgba(255,255,255,0.3)'
 	});
-}
-else {
-	// Light mode styling
-	// Object.assign(
-	// 	Highcharts.theme, {
-	// 	colors: ['#18bc9c', '#2c3e5a', '#e74c3c', '#f39c12', '#95a5a6', '#3498db', '#ecf0f1', '#7b8a8b'],
-	// });
 }
 
 // Apply the theme

@@ -1,4 +1,4 @@
-"""An Alliance Auth app for monitoring celery tasks."""
+"""Monitor your Celery tasks and quickly find out why a task failed."""
 
 default_app_config = "taskmonitor.apps.TaskMonitorConfig"
 

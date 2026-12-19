@@ -253,7 +253,4 @@ class Command(BaseCommand):
         target = options[Token.TARGET.value]
 
         method = f"{command}_{target}"
-        try:
-            getattr(self, method)(options)
-        except AttributeError:
-            raise NotImplementedError(method) from None
+        getattr(self, method)(options)

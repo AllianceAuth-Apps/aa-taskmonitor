@@ -63,6 +63,15 @@ class TestCommands(TestCase):
             m._fetch_task_from_all_queues.return_value = [task]
             call_command("taskmonitorctl", "inspect", "queue", stdout=out)
 
+    def test_should_not_hide_attribute_errors(self):
+        # given
+        out = StringIO()
+        # when/then
+        with patch(MODULE_PATH + ".celery_queues", spec=True) as m:
+            m.queue_length.side_effect = AttributeError("real error")
+            with self.assertRaisesRegex(AttributeError, "real error"):
+                call_command("taskmonitorctl", "inspect", "queue", stdout=out)
+
     def test_should_inspect_settings(self):
         # given
         out = StringIO()

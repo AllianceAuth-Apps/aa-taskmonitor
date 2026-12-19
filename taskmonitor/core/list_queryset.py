@@ -179,7 +179,11 @@ class ListAsQuerySet(list):
                 reverse = False
                 prop_2 = prop
 
-            new_list.sort(key=lambda d: getattr(d, prop_2), reverse=reverse)
+            # None can not be compared with other values, so it always goes last
+            with_value = [obj for obj in new_list if getattr(obj, prop_2) is not None]
+            without_value = [obj for obj in new_list if getattr(obj, prop_2) is None]
+            with_value.sort(key=lambda d: getattr(d, prop_2), reverse=reverse)
+            new_list = with_value + without_value
 
         return self._make_clone(new_list=new_list)
 

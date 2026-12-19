@@ -339,7 +339,9 @@ class TaskStatisticAdmin(admin.ModelAdmin):
         return self._format_float(obj.runtime_total)
 
     @staticmethod
-    def _format_float(value) -> str:
+    def _format_float(value: float | None) -> str:
+        if value is None:
+            return "-"
         return f"{value:,.2f}"
 
 

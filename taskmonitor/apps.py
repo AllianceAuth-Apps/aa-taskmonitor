@@ -2,7 +2,7 @@
 
 from django.apps import AppConfig
 
-from taskmonitor import __title__, __version__
+from taskmonitor import __title__
 
 
 class TaskMonitorConfig(AppConfig):
@@ -11,7 +11,7 @@ class TaskMonitorConfig(AppConfig):
     name = "taskmonitor"
     label = "taskmonitor"
     default_auto_field = "django.db.models.BigAutoField"
-    verbose_name = f"{__title__} v{__version__}"
+    verbose_name = __title__
 
     def ready(self):
         """Connect the Celery signal handlers."""

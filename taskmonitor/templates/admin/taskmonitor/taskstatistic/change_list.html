@@ -12,9 +12,12 @@
 {% block object-tools-items %}
     {{ block.super }}
     <li>
-        <a href="{% url 'taskmonitor:admin_taskmonitor_statistics_clear_cache' %}" class="btn btn-high">
-            {% translate "Recalc now" %}
-        </a>
+        <form method="post" action="{% url 'taskmonitor:admin_taskmonitor_statistics_clear_cache' %}">
+            {% csrf_token %}
+            <button type="submit" class="object-tools-button">
+                {% translate "Recalc now" %}
+            </button>
+        </form>
     </li>
 {% endblock %}
 

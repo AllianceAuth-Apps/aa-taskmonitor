@@ -3,7 +3,7 @@
 import csv
 
 from django.conf import settings
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404, JsonResponse, StreamingHttpResponse
@@ -62,6 +62,7 @@ def admin_taskmonitor_reports(request):
     oldest_date = report_data["oldest_date"]
     newest_date = report_data["newest_date"]
     context = {
+        **admin.site.each_context(request),
         "title": "Reports",
         "site_header": SITE_HEADER,
         "cl": {"opts": TaskLog._meta},
@@ -79,6 +80,7 @@ def admin_taskmonitor_reports(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_taskreport", raise_exception=True)
+@require_POST
 def admin_taskmonitor_reports_clear_cache(request):
     """Reload the reports page with cleared cache."""
     cached_reports.clear_cache()
@@ -88,6 +90,7 @@ def admin_taskmonitor_reports_clear_cache(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_taskreport", raise_exception=True)
+@require_POST
 def admin_taskmonitor_reports_recalculation(request):
     """Start the reports recalculation."""
     tasks.refresh_cached_data.apply_async(priority=tasks.DEFAULT_TASK_PRIORITY)
@@ -141,6 +144,7 @@ def admin_taskmonitor_report_debug(request, report_name: str):
     except KeyError:
         raise Http404(f'No report with name: "{report_name}"') from None
     context = {
+        **admin.site.each_context(request),
         "title": "DEBUG Reports",
         "cl": {"opts": TaskLog._meta},
         "report_name": report_name,
@@ -163,6 +167,7 @@ def admin_queued_task_purge(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_queuedtask", raise_exception=True)
+@require_POST
 def admin_queued_task_clear_cache(request):
     """Clear the cache for queued tasks."""
     celery_queues.tasks_cache.clear()
@@ -172,6 +177,7 @@ def admin_queued_task_clear_cache(request):
 @login_required
 @staff_member_required
 @permission_required("taskmonitor.view_taskstatistic", raise_exception=True)
+@require_POST
 def admin_taskmonitor_statistics_clear_cache(request):
     """Reload the reports page with cleared cache."""
     TaskStatistic.objects.clear_cache()

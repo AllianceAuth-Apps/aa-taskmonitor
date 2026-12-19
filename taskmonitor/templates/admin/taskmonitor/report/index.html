@@ -11,6 +11,7 @@
     {{ block.super }}
     <script src="{% static 'taskmonitor/vendor/highcharts/highcharts.js' %}"></script>
     <script src="{% static 'taskmonitor/js/highcharts_defaults.js' %}"></script>
+    <script src="{% static 'taskmonitor/js/reports.js' %}"></script>
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -22,24 +23,24 @@
 {% endblock %}
 
 {% block content_title %}
-    <h1>
-        {{ title }}
-        <span class="float-right">
-            {% if perms.taskmonitor.view_tasklog %}
-                <a href="{% url 'admin:taskmonitor_tasklog_changelist' %}">
-                    <input type="button" value="Task Logs">
-                </a>
-            {% endif %}
-            <a href="{% url 'taskmonitor:admin_taskmonitor_reports_recalculation' %}">
-                <input type="button" value="Recalc now">
+    <div class="report-actions">
+        {% if perms.taskmonitor.view_tasklog %}
+            <a href="{% url 'admin:taskmonitor_tasklog_changelist' %}">
+                <input type="button" value="Task Logs">
             </a>
-            {% if debug_mode %}
-                <a href="{% url 'taskmonitor:admin_taskmonitor_reports_clear_cache' %}">
-                    <input type="button" value="Clear cache">
-                </a>
-            {% endif %}
-        </span>
-    </h1>
+        {% endif %}
+        <form method="post" action="{% url 'taskmonitor:admin_taskmonitor_reports_recalculation' %}">
+            {% csrf_token %}
+            <input type="submit" value="Recalc now">
+        </form>
+        {% if debug_mode %}
+            <form method="post" action="{% url 'taskmonitor:admin_taskmonitor_reports_clear_cache' %}">
+                {% csrf_token %}
+                <input type="submit" value="Clear cache">
+            </form>
+        {% endif %}
+    </div>
+    <h1>{{ title }}</h1>
     <br class="clear">
 {% endblock %}
 
@@ -57,7 +58,7 @@
                 <ul>
                     <li class="selected"><a class="tabLinks" href="#task-runs-by-state">Task runs by state</a></li>
                     <li><a class="tabLinks" href="#task-runs-by-app">Task runs by app</a></li>
-                    <li><a class="tabLinks" href="#task-througput">Througput</a></li>
+                    <li><a class="tabLinks" href="#task-throughput">Throughput</a></li>
                 </ul>
                 <h3>Top Apps</h3>
                 <ul>
@@ -98,7 +99,7 @@
                     {% include "admin/taskmonitor/report/chart_pie_partial.html" with report_name="task_runs_by_app" %}
                 </div>
 
-                <div id="task-througput" class="tabContent">
+                <div id="task-throughput" class="tabContent">
                     <h2>Completed tasks per minute</h2>
                     {% include "admin/taskmonitor/report/table_partial.html" with report_name="tasks_throughput" disable_percent="yes" %}
                 </div>
@@ -205,18 +206,9 @@
             event.target.parentNode.className += " selected";
         }));
 
-        if(window.location.hash) {
-            // activate tab from hash
-            tabLinks.forEach(el => {
-                if (el.hash == window.location.hash) {
-                    el.click();
-                }
-            });
-        } else {
-            // activate default tab
-            const selectedItems = document.querySelectorAll('.selected');
-            selectedItems.item(0).firstChild.click();
-        }
+        // activate tab from hash, or the first tab if there is no matching one
+        const currentLink = [...tabLinks].find(el => el.hash === window.location.hash);
+        (currentLink ?? tabLinks[0]).click();
 
     </script>
 

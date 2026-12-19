@@ -181,6 +181,40 @@ class TestTasksThroughputByApp(TestCaseCachedReport):
         self.assertListEqual(result, [])
 
 
+class TestThroughputPerMinute(TestCaseCachedReport):
+    def test_should_return_average_per_minute(self):
+        # given
+        start_dt = dt.datetime(2023, 1, 1, 12, 0, tzinfo=utc)
+        for minutes in (0, 0, 3, 6):
+            my_dt = start_dt + dt.timedelta(minutes=minutes)
+            for state, exception in (
+                (TaskLog.State.SUCCESS, ""),
+                (TaskLog.State.FAILURE, "Alpha"),
+            ):
+                TaskLogFactory(
+                    app_name=fake_apps[0],
+                    received=my_dt,
+                    started=my_dt,
+                    timestamp=my_dt,
+                    state=state,
+                    exception=exception,
+                )
+        cases = [
+            (cached_reports.TasksThroughputByState, TaskLog.State.SUCCESS.label),
+            (cached_reports.TasksThroughputByApp, fake_apps[0]),
+            (cached_reports.ExceptionsThroughput, "Alpha"),
+            (cached_reports.AppFailuresOverTime, fake_apps[0]),
+        ]
+        for report_class, name in cases:
+            with self.subTest(report=report_class.__name__):
+                # when
+                result = report_class()._calc_data()
+                # then
+                data = {obj["name"]: obj["data"] for obj in result}
+                expected = [(1672574400000, 0.6), (1672574700000, 0.2)]
+                self.assertListEqual(data[name], expected)
+
+
 class TestExceptionsOverTime(TestCaseCachedReport):
     def test_should_create_report(self):
         # given

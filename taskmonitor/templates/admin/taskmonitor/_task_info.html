@@ -8,7 +8,7 @@
         {{ total_runs|intcomma }}
     {% endif %}
     task logs spanning {{ newest_date|timeuntil:oldest_date }}.
-    All data of this app is stored for a maxmimum of {{ data_max_age }} hours.
+    All data of this app is stored for a maximum of {{ data_max_age }} hours.
     {% if last_update_at%}
         This data is cached and was last updated {{ last_update_at|naturaltime|default:"?"}}.
     {% endif %}

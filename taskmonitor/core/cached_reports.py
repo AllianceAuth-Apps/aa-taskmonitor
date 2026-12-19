@@ -130,6 +130,18 @@ class _CachedReport:
         ]
         return my_data
 
+    @classmethod
+    def _throughput_per_minute(
+        cls, qs: Iterable, minutes: int = 5
+    ) -> list[tuple[int, float]]:
+        """Return the average throughput per minute for each span of minutes.
+
+        Minutes without tasks are missing in the data,
+        so the mean of the values would be too high.
+        """
+        totals = cls._truncate_minutes(sum, qs, minutes)
+        return [(x, total / minutes) for x, total in totals]
+
     @staticmethod
     def _to_snake_case(name: str) -> str:
         return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower()
@@ -393,7 +405,7 @@ class TasksThroughputByState(_CachedReport):
                 .values("x")
                 .annotate(y=Count("id"))
             )
-            my_data = self._truncate_minutes(sum, qs, 5)
+            my_data = self._throughput_per_minute(qs)
             series.append({"name": state.label, "data": my_data})
         return series
 
@@ -417,7 +429,7 @@ class TasksThroughputByApp(_CachedReport):
                 .values("x")
                 .annotate(y=Count("id"))
             )
-            my_data = self._truncate_minutes(sum, qs, 5)
+            my_data = self._throughput_per_minute(qs)
             series.append({"name": app_name, "data": my_data})
         return series
 
@@ -442,7 +454,7 @@ class ExceptionsThroughput(_CachedReport):
                 .values("x")
                 .annotate(y=Count("id"))
             )
-            my_data = self._truncate_minutes(sum, qs, 5)
+            my_data = self._throughput_per_minute(qs)
             series.append({"name": exception, "data": my_data})
         return series
 
@@ -466,7 +478,7 @@ class AppFailuresOverTime(_CachedReport):
                 .values("x")
                 .annotate(y=Count("id"))
             )
-            my_data = self._truncate_minutes(sum, qs, 5)
+            my_data = self._throughput_per_minute(qs)
             series.append({"name": app_name, "data": my_data})
         return series
 

@@ -20,7 +20,7 @@ class TestUniversalJSONEncoder(unittest.TestCase):
 
     def test_datetime_and_date(self):
         """Ensure datetime and date objects convert to ISO format strings."""
-        dt = datetime(2026, 6, 30, 12, 0, 0)
+        dt = datetime(2026, 6, 30, 12, 0, 0)  # noqa: DTZ001
         d = date(2026, 6, 30)
 
         self.assertEqual(self.encode(dt), '"2026-06-30T12:00:00"')

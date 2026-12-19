@@ -1,11 +1,11 @@
 """API for working with celery task queue."""
 
 import concurrent.futures
+import contextlib
 import functools
 import itertools
 import json
 from collections import defaultdict
-from typing import List
 
 import redis
 
@@ -34,14 +34,14 @@ def default_queue_name() -> str:
     return getattr(settings, "CELERY_DEFAULT_QUEUE", "celery")
 
 
-def _redis_queue_names(queue_name: str = None) -> List[str]:
+def _redis_queue_names(queue_name: str | None = None) -> list[str]:
     """List of all queue names on Redis incl. the dedicated queue names for each priority."""
     if not queue_name:
         queue_name = default_queue_name()
     names = [
         f"{queue_name}{PRIORITY_SEP}{priority}" for priority in DEFAULT_PRIORITY_STEPS
     ]
-    names = [queue_name] + names
+    names = [queue_name, *names]
     return names
 
 
@@ -57,7 +57,7 @@ def queue_length_cached() -> int:
     return queue_length()
 
 
-def fetch_tasks() -> List[QueuedTaskShort]:
+def fetch_tasks() -> list[QueuedTaskShort]:
     """Fetch tasks from queues
     and return as ordered list with oldest task in first position.
     """
@@ -72,7 +72,7 @@ def fetch_tasks() -> List[QueuedTaskShort]:
     return tasks
 
 
-def _fetch_task_from_all_queues() -> List[QueuedTaskShort]:
+def _fetch_task_from_all_queues() -> list[QueuedTaskShort]:
     """Coordinate fetching tasks from all priority queues."""
     _fetch_func = functools.partial(_fetch_tasks_from_redis, _redis_client())
     redis_queue_names = _redis_queue_names()
@@ -85,14 +85,12 @@ def _fetch_task_from_all_queues() -> List[QueuedTaskShort]:
 
 def _fetch_tasks_from_redis(
     r: redis.Redis, redis_queue_name: str
-) -> List[QueuedTaskShort]:
+) -> list[QueuedTaskShort]:
     """Fetch tasks from redis."""
     tasks = []
     for obj_encoded in r.lrange(redis_queue_name, 0, -1):
-        try:
+        with contextlib.suppress(ValueError):
             tasks.append(QueuedTaskShort.from_binary_json(obj_encoded))
-        except ValueError:
-            pass
     return reversed(tasks)
 
 
@@ -129,7 +127,7 @@ def _delete_task_by_condition(field: str, value) -> int:
     return deleted_count
 
 
-def clear_tasks(queue_name: str = None):
+def clear_tasks(queue_name: str | None = None):
     """Clear tasks from all queues."""
     r = _redis_client()
     for redis_queue_name in _redis_queue_names(queue_name):

@@ -29,8 +29,8 @@ def _format_dt(my_dt) -> str:
 
 
 def _streaming_content_to_string(response):
-    bytes = b"".join(response.streaming_content)
-    return bytes.decode("utf-8")
+    content = b"".join(response.streaming_content)
+    return content.decode("utf-8")
 
 
 class TestCsvViews(TestCase):

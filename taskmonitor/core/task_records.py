@@ -3,9 +3,7 @@
 The django cache is used as data storage to enable persistence and thread safety.
 """
 
-# pylint: disable = redefined-builtin
-
-from typing import Any, Optional
+from typing import Any
 
 from django.core.cache import cache
 
@@ -14,13 +12,13 @@ from taskmonitor.app_settings import TASKMONITOR_DATA_MAX_AGE
 CACHE_KEY = "taskmonitor_records"
 
 
-def set(task_id: str, key: str, value: Any):
+def set(task_id: str, key: str, value: Any):  # noqa: A001
     """Set a key/value for a task."""
     timeout = TASKMONITOR_DATA_MAX_AGE * 3600
     cache.set(_build_key(task_id, key), value, timeout=timeout)
 
 
-def get(task_id: str, key: str) -> Optional[Any]:
+def get(task_id: str, key: str) -> Any | None:
     """Returns the value for a task and key."""
     return cache.get(_build_key(task_id, key))
 
@@ -30,7 +28,7 @@ def delete(task_id: str, key: str) -> None:
     cache.delete(_build_key(task_id, key))
 
 
-def fetch(task_id: str, key: str) -> Optional[Any]:
+def fetch(task_id: str, key: str) -> Any | None:
     """Fetch the value and removes it's key for task."""
     value = get(task_id, key)
     delete(task_id, key)

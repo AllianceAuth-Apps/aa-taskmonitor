@@ -11,4 +11,5 @@ register = template.Library()
 @register.simple_tag
 def random_id(size=8) -> str:
     """Generate random id."""
-    return "id-" + "".join(random.choices(string.ascii_letters + string.digits, k=size))
+    chars = string.ascii_letters + string.digits
+    return "id-" + "".join(random.choices(chars, k=size))  # noqa: S311

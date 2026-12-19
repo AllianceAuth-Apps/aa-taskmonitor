@@ -17,9 +17,6 @@ CHAR_FIELD_MAX_LENGTH = 255
 class QueuedTask(models.Model):
     """A task that has been queued for later execution."""
 
-    class Meta:
-        managed = False
-
     id = models.UUIDField(default=uuid.uuid4, primary_key=True)
 
     app_name = models.CharField(max_length=CHAR_FIELD_MAX_LENGTH)
@@ -28,6 +25,9 @@ class QueuedTask(models.Model):
     position = models.PositiveIntegerField()
 
     objects = QueuedTaskManager()
+
+    class Meta:
+        managed = False
 
     def __str__(self):
         return f"id={self.id}, name={self.name}"
@@ -38,7 +38,7 @@ class QueuedTask(models.Model):
         if "headers" not in obj:
             raise ValueError("headers missing in obj")
         headers = obj["headers"]
-        properties = obj["properties"] if "properties" in obj else {}
+        properties = obj.get("properties", {})
         task_name = headers["task"]
         return cls(
             app_name=app_names.from_task_name(task_name),
@@ -63,11 +63,11 @@ class QueuedTask(models.Model):
 class TaskReport(models.Model):
     """Dummy model to fake a 'Reports' entry on the admin index page."""
 
+    id = models.BigIntegerField(primary_key=True)
+
     class Meta:
         managed = False
         verbose_name = "report"
-
-    id = models.BigIntegerField(primary_key=True)
 
     def __str__(self) -> str:
         return f"id={self.id}"
@@ -78,9 +78,6 @@ class TaskStatistic(models.Model):
 
     This is a fake model, which we need to show this data on the admin site.
     """
-
-    class Meta:
-        managed = False
 
     name = models.CharField(max_length=CHAR_FIELD_MAX_LENGTH)
     app = models.CharField(max_length=CHAR_FIELD_MAX_LENGTH)
@@ -94,6 +91,9 @@ class TaskStatistic(models.Model):
     runs_total = models.IntegerField()
 
     objects = TaskStatisticManager()
+
+    class Meta:
+        managed = False
 
     def __str__(self):
         return self.name
@@ -195,6 +195,7 @@ class TaskLog(models.Model):
         return f"{self.task_name}:{self.pk}"
 
     def save(self, *args, **kwargs) -> None:
+        """Calculate the runtime and save."""
         if self.started:
             self.runtime = (self.timestamp - self.started).total_seconds()
         super().save(*args, **kwargs)

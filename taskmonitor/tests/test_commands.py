@@ -27,10 +27,9 @@ class TestCommands(TestCase):
         out = StringIO()
         cmd = taskmonitorctl.Command(out, out)
         # when/then
-        with self.assertRaises(SystemExit):
-            with patch(MODULE_PATH + ".my_input") as m:
-                m.return_value = "n"
-                cmd._user_confirmed("question")
+        with self.assertRaises(SystemExit), patch(MODULE_PATH + ".my_input") as m:
+            m.return_value = "n"
+            cmd._user_confirmed("question")
 
     def test_should_inspect_filled_logs(self):
         # given
@@ -156,7 +155,9 @@ class TestCommands(TestCase):
         # given
         out = StringIO()
         # when/then
-        with self.assertRaises(SystemExit):
-            with patch(MODULE_PATH + ".Command._user_confirmed", spec=True) as m:
-                m.return_value = None
-                call_command("taskmonitorctl", "purge", "logs", "--all", stdout=out)
+        with (
+            self.assertRaises(SystemExit),
+            patch(MODULE_PATH + ".Command._user_confirmed", spec=True) as m,
+        ):
+            m.return_value = None
+            call_command("taskmonitorctl", "purge", "logs", "--all", stdout=out)

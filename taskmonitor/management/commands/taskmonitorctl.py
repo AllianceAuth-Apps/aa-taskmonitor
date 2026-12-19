@@ -1,3 +1,6 @@
+"""Command line utility for Task Monitor."""
+
+import sys
 from collections import Counter
 from enum import Enum
 
@@ -40,6 +43,8 @@ def my_input(*args, **kwargs) -> str:
 
 
 class Command(BaseCommand):
+    """Utility for inspecting and purging task logs and the queue."""
+
     help = f"Command utility for {__title__}."
 
     def run_from_argv(self, *args, **kwargs) -> None:
@@ -52,9 +57,10 @@ class Command(BaseCommand):
                 name = token[-1:].pop()
             except IndexError:
                 name = "?"
-            print(f"manage.py {name}: {ex}")
+            print(f"manage.py {name}: {ex}")  # noqa: T201
 
     def add_arguments(self, parser) -> None:
+        """Add the sub commands and their arguments."""
         subparsers = parser.add_subparsers(
             dest=Token.COMMAND.value,
             required=True,
@@ -109,16 +115,17 @@ class Command(BaseCommand):
         user_input = my_input(f"{question_text} (y/N)?")
         if user_input.lower() != "y":
             self.stdout.write(self.style.WARNING("Aborted by user request."))
-            exit(1)
+            sys.exit(1)
 
     def _clear_line(self):
         self.stdout.write("" * 70, ending="\r")
 
     def purge_queue(self, options):
+        """Purge all or selected tasks from the queue."""
         num_entries = celery_queues.queue_length()
         if not num_entries:
             self.stdout.write(self.style.WARNING("Queue is empty. Aborted."))
-            exit(1)
+            sys.exit(1)
         self.stdout.write(f"Current queue size: {num_entries:,}")
         if options["task_name"]:
             task_name = options["task_name"]
@@ -156,12 +163,13 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS("Done."))
 
     def purge_logs(self, options):
+        """Purge all task logs."""
         all_logs = TaskLog.objects.all()
         self.stdout.write("Calculating...", ending="\r")
         num_logs = all_logs.count()
         if not num_logs:
             self.stdout.write(self.style.WARNING("No logs found. Aborted."))
-            exit(1)
+            sys.exit(1)
         self.stdout.write(f"Current task logs count: {num_logs:,}")
         if options["all"]:
             self._user_confirmed("Are you sure you purge ALL task logs?")
@@ -172,7 +180,8 @@ class Command(BaseCommand):
         cached_reports.refresh_cache()
         self.stdout.write(self.style.SUCCESS("Done."))
 
-    def inspect_logs(self, options):
+    def inspect_logs(self, options):  # noqa: ARG002
+        """Show size of the task logs."""
         log_count = TaskLog.objects.count()
         try:
             db_table_size = TaskLog.objects.db_table_size()
@@ -189,11 +198,12 @@ class Command(BaseCommand):
             "Table size in DB": table_size_str,
             "Average log size in DB": average_bytes_str,
         }
-        max_length = max([len(o) for o in output.keys()])
+        max_length = max(len(o) for o in output)
         for label, value in output.items():
             self.stdout.write(f"{label:{max_length + 1}}: {value}")
 
-    def inspect_queue(self, options):
+    def inspect_queue(self, options):  # noqa: ARG002
+        """Show task counts of the queue by app and by task."""
         num_entries = celery_queues.queue_length()
         if not num_entries:
             self.stdout.write("Queue is empty.")
@@ -222,23 +232,23 @@ class Command(BaseCommand):
             sorted(field_counts.items(), key=lambda item: item[1], reverse=True)
         )
         max_length = (
-            max([len(o) for o in field_counts_sorted.keys()])
-            if field_counts_sorted
-            else 0
+            max(len(o) for o in field_counts_sorted) if field_counts_sorted else 0
         )
         for app_name, count in field_counts_sorted.items():
             self.stdout.write(f"  {app_name:{max_length}}: {count:,}")
 
-    def inspect_settings(self, options):
+    def inspect_settings(self, options):  # noqa: ARG002
+        """Show the current settings."""
         settings = sorted(
             [o for o in dir(app_settings) if not o.startswith("__") and o == o.upper()]
         )
-        max_length = max([len(o) for o in settings])
+        max_length = max(len(o) for o in settings)
         for setting_name in settings:
             value = getattr(app_settings, setting_name)
             self.stdout.write(f"{setting_name:{max_length + 1}}: {value}")
 
     def handle(self, *args, **options):
+        """Run the method for the given command and target."""
         command = options[Token.COMMAND.value]
         target = options[Token.TARGET.value]
 

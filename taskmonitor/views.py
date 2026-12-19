@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 
-from allianceauth import NAME as site_header
+from allianceauth import NAME as SITE_HEADER
 from allianceauth.services.hooks import get_extension_logger
 from app_utils.logging import LoggerAddTag
 
@@ -60,7 +60,7 @@ def admin_taskmonitor_reports(request):
     newest_date = report_data["newest_date"]
     context = {
         "title": "Reports",
-        "site_header": site_header,
+        "site_header": SITE_HEADER,
         "cl": {"opts": TaskLog._meta},
         "data_max_age": TASKMONITOR_DATA_MAX_AGE,
         "debug_mode": settings.DEBUG,

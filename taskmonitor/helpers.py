@@ -1,7 +1,5 @@
 """Helpers for Task Monitor."""
 
-# pylint: disable = protected-access
-
 import datetime as dt
 import functools
 
@@ -84,11 +82,13 @@ def memcached(timeout: int = 30):
                 my_cache = None
             if (
                 not my_cache
-                or (dt.datetime.utcnow() - my_cache["timestamp"]).total_seconds()
+                or (
+                    dt.datetime.now(dt.timezone.utc) - my_cache["timestamp"]
+                ).total_seconds()
                 > timeout
             ):
                 wrapper._cache = my_cache = {
-                    "timestamp": dt.datetime.utcnow(),
+                    "timestamp": dt.datetime.now(dt.timezone.utc),
                     "result": func(*args, **kwargs),
                 }
             return my_cache["result"]

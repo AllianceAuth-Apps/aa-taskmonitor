@@ -3,7 +3,7 @@
 import datetime as dt
 import json
 from dataclasses import dataclass
-from typing import List, NamedTuple, Optional
+from typing import NamedTuple
 
 from django.core.cache import cache
 from django.utils import timezone
@@ -25,7 +25,7 @@ class QueuedTaskShort(NamedTuple):
         if "headers" not in obj:
             raise ValueError("headers missing in obj")
         headers = obj["headers"]
-        properties = obj["properties"] if "properties" in obj else {}
+        properties = obj.get("properties", {})
         task_name = headers["task"]
         return cls(
             app_name=app_names.from_task_name(task_name),
@@ -44,7 +44,7 @@ class QueuedTaskShort(NamedTuple):
 class QueuedTaskCacheEntry(NamedTuple):
     """Wrapper for storing queued tasks in cache with additional data."""
 
-    tasks: List[QueuedTaskShort]
+    tasks: list[QueuedTaskShort]
     created_at: dt.datetime
 
 
@@ -62,7 +62,7 @@ class QueuedTasksCache:
     cache_key: str
     timeout: int = 60
 
-    def get(self) -> Optional[QueuedTaskCacheEntry]:
+    def get(self) -> QueuedTaskCacheEntry | None:
         """Retrieve content of cache or None if cache is expired or invalid."""
         if not self.timeout:
             return None
@@ -71,7 +71,7 @@ class QueuedTasksCache:
             raise TypeError("Expected data to be of type 'QueuedTaskCacheEntry'")
         return data
 
-    def set(self, tasks: List[QueuedTaskShort]) -> Optional[QueuedTaskCacheEntry]:
+    def set(self, tasks: list[QueuedTaskShort]) -> QueuedTaskCacheEntry | None:
         """Store given tasks in cache."""
         if not self.timeout:
             return None
@@ -83,7 +83,7 @@ class QueuedTasksCache:
         """Clear the cache."""
         cache.delete(self.cache_key)
 
-    def created_at(self) -> Optional[dt.datetime]:
+    def created_at(self) -> dt.datetime | None:
         """Return date when cache was created or None when cache is invalid."""
         data = self.get()
         if data is None:

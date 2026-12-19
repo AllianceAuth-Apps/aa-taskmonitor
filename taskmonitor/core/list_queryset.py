@@ -9,6 +9,7 @@ class QuerySetQueryStub:
     """A stub to implement the query property."""
 
     def __init__(self) -> None:
+        """Initialize the stub."""
         self.select_related = None
         self.order_by = []
 
@@ -44,7 +45,7 @@ class _FilterObj:
             field = key
             lookup = "exact"
 
-        elif len(parts) == 2:
+        elif len(parts) == 2:  # noqa: PLR2004
             field, lookup = parts
 
         else:
@@ -62,6 +63,7 @@ class ListAsQuerySet(list):
     """
 
     def __init__(self, *args, model, **kwargs):
+        """Create a new list for the given model."""
         self.model = model
         self.is_distinct = kwargs.pop("is_distinct", False)
         self.query = QuerySetQueryStub()
@@ -83,7 +85,7 @@ class ListAsQuerySet(list):
     def _clone(self):
         return self._make_clone()
 
-    def _make_clone(self, new_list: list = None) -> "ListAsQuerySet":
+    def _make_clone(self, new_list: list | None = None) -> "ListAsQuerySet":
         if new_list is None:
             new_list = self
         obj = type(self)(list(new_list), model=self.model, is_distinct=self.is_distinct)
@@ -177,7 +179,6 @@ class ListAsQuerySet(list):
                 reverse = False
                 prop_2 = prop
 
-            # pylint: disable = cell-var-from-loop
             new_list.sort(key=lambda d: getattr(d, prop_2), reverse=reverse)
 
         return self._make_clone(new_list=new_list)

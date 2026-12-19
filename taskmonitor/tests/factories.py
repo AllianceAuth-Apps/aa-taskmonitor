@@ -202,7 +202,7 @@ class QueuedTaskRawFactory(factory.DictFactory):
         }
 
     #     {
-    #         "body": "W1tdLCB7fSwgeyJjYWxsYmFja3MiOiBudWxsLCAiZXJyYmFja3MiOiBudWxsLCAiY2hhaW4iOiBudWxsLCAiY2hvcmQiOiBudWxsfV0=",
+    #         "body": "W1tdLCB7fSwgeyJjYWxsYmFja3MiOiBudWxsLCAiZXJyYmFja3MiOiBudWxsLCAiY2hhaW4iOiBudWxsLCAiY2hvcmQiOiBudWxsfV0=",  # noqa: E501
     #         "content-encoding": "utf-8",
     #         "content-type": "application/json",
     #         "headers": {

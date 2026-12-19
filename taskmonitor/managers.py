@@ -1,11 +1,8 @@
 """Managers for Task Monitor."""
 
-# pylint: disable = missing-class-docstring
-
 import datetime as dt
 import json
 import traceback as tb
-from typing import List, Optional
 from uuid import UUID
 
 from django.core.cache import cache
@@ -33,12 +30,16 @@ logger = LoggerAddTag(get_extension_logger(__name__), __title__)
 
 
 class QueuedTaskQuerySet(models.QuerySet):
+    """Queryset for queued tasks."""
+
     def count(self):
         """Return cached count."""
         return celery_queues.queue_length()
 
 
 class QueuedTaskManagerBase(models.Manager):
+    """Manager which reads the tasks from the Celery queue."""
+
     def get_queryset(self) -> models.QuerySet:
         """Return queryset generated from celery API."""
         if celery_queues.queue_length() > TASKMONITOR_QUEUED_TASKS_ADMIN_LIMIT:
@@ -66,7 +67,9 @@ QueuedTaskManager = QueuedTaskManagerBase.from_queryset(QueuedTaskQuerySet)
 
 
 class TaskLogQuerySet(models.QuerySet):
-    def csv_line_generator(self, fields: List[str]):
+    """Queryset for task logs."""
+
+    def csv_line_generator(self, fields: list[str]):
         """Return the task logs for a CSV file line by line.
         And return the field names as first line.
         """
@@ -112,7 +115,8 @@ class TaskLogQuerySet(models.QuerySet):
 
 
 class TaskLogManagerBase(TableSizeMixin, models.Manager):
-    # pylint: disable = too-many-locals, too-many-arguments
+    """Manager for task logs."""
+
     def create_from_task(
         self,
         *,
@@ -123,12 +127,12 @@ class TaskLogManagerBase(TableSizeMixin, models.Manager):
         priority: int,
         args: list,
         kwargs: dict,
-        received: Optional[dt.datetime] = None,
-        started: Optional[dt.datetime] = None,
-        parent_id: Optional[str] = None,
+        received: dt.datetime | None = None,
+        started: dt.datetime | None = None,
+        parent_id: str | None = None,
         exception=None,
         result=None,
-        current_queue_length: Optional[int] = None,
+        current_queue_length: int | None = None,
     ) -> models.Model:
         """Create new object from a celery task."""
         params = {
@@ -166,7 +170,7 @@ class TaskLogManagerBase(TableSizeMixin, models.Manager):
         )
         if exception:
             params["exception"] = exception.__class__.__name__
-            if traceback := getattr(exception, "__traceback__"):
+            if traceback := exception.__traceback__:
                 params["traceback"] = "".join(
                     tb.format_exception(None, value=exception, tb=traceback)
                 )
@@ -177,6 +181,8 @@ TaskLogManager = TaskLogManagerBase.from_queryset(TaskLogQuerySet)
 
 
 class TaskStatisticManager(models.Manager):
+    """Manager which calculates statistics from the task logs."""
+
     _CACHE_KEY = "taskmonitor-task-statistics"
     _CACHE_TIMEOUT = TASKMONITOR_REPORTS_MAX_AGE * 60
 
@@ -203,7 +209,7 @@ class TaskStatisticManager(models.Manager):
         cache.delete(cls._CACHE_KEY)
 
     @classmethod
-    def cached_at(cls) -> Optional[dt.datetime]:
+    def cached_at(cls) -> dt.datetime | None:
         """Return datetime when cache was last created or None if there is no cache."""
         seconds = cache.ttl(cls._CACHE_KEY)
         if not seconds:
@@ -234,6 +240,6 @@ class TaskStatisticManager(models.Manager):
             .values(*field_names)
             .order_by("name")
         )
-        items = [{**obj, **{"id": num}} for num, obj in enumerate(query, start=1)]
+        items = [{**obj, "id": num} for num, obj in enumerate(query, start=1)]
         objs = [TaskStatistic(**obj) for obj in items]
         return objs

@@ -3,11 +3,11 @@ from unittest.mock import patch
 import pytz
 
 from django.core.cache import cache
-from django.test import RequestFactory, TestCase
+from django.test import Client, RequestFactory, TestCase
 from django.urls import reverse
 from django.utils.timezone import now
 
-from app_utils.testdata_factories import UserFactory
+from app_utils.testdata_factories import UserFactory, UserMainFactory
 
 from taskmonitor import views
 from taskmonitor.models import TaskLog
@@ -39,7 +39,7 @@ class TestCsvViews(TestCase):
 
     def test_should_export_data_to_csv(self):
         # given
-        user = UserFactory(is_staff=True)
+        user = UserFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
         request = self.request_factory.get(
             reverse("taskmonitor:admin_taskmonitor_download_csv")
         )
@@ -96,7 +96,7 @@ class TestAdminUi(TestCase):
             "newest_date": now(),
         }
         TaskLogFactory()
-        user = UserFactory(is_staff=True)
+        user = UserFactory(is_staff=True, permissions=["taskmonitor.view_taskreport"])
         request = self.request_factory.get(
             reverse("taskmonitor:admin_taskmonitor_reports")
         )
@@ -105,3 +105,277 @@ class TestAdminUi(TestCase):
         response = views.admin_taskmonitor_reports(request)
         # then
         self.assertEqual(response.status_code, 200)
+
+
+@patch(MODULE_PATH + ".celery_queues", spec=True)
+class TestQueuedTaskPurge(TestCase):
+    @classmethod
+    def setUpTestData(cls) -> None:
+        cls.url = reverse("taskmonitor:admin_queued_task_purge")
+        cls.user = UserMainFactory(is_staff=True)
+        cls.user_with_permission = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.delete_queuedtask"]
+        )
+
+    def test_should_purge_queue(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        self.client.force_login(self.user_with_permission)
+        # when
+        response = self.client.post(self.url)
+        # then
+        self.assertRedirects(
+            response,
+            reverse("admin:taskmonitor_queuedtask_changelist"),
+            fetch_redirect_response=False,
+        )
+        mock_celery_queues.clear_tasks.assert_called_once_with()
+
+    def test_should_not_purge_queue_without_permission(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        self.client.force_login(self.user)
+        # when
+        response = self.client.post(self.url)
+        # then
+        self.assertEqual(response.status_code, 403)
+        mock_celery_queues.clear_tasks.assert_not_called()
+
+    def test_should_not_purge_queue_on_get(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        self.client.force_login(self.user_with_permission)
+        # when
+        response = self.client.get(self.url)
+        # then
+        self.assertEqual(response.status_code, 405)
+        mock_celery_queues.clear_tasks.assert_not_called()
+
+    def test_should_not_purge_queue_without_csrf_token(self, mock_celery_queues):
+        # given
+        mock_celery_queues.queue_length.return_value = 3
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user_with_permission)
+        # when
+        response = client.post(self.url)
+        # then
+        self.assertEqual(response.status_code, 403)
+        mock_celery_queues.clear_tasks.assert_not_called()
+
+
+class TestQueuedTaskPurgeButton(TestCase):
+    def setUp(self) -> None:
+        patcher = patch("taskmonitor.core.celery_queues.queue_length", return_value=0)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch("taskmonitor.core.celery_queues.fetch_tasks", return_value=[])
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_should_show_button_with_permission(self):
+        # given
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=[
+                "taskmonitor.view_queuedtask",
+                "taskmonitor.delete_queuedtask",
+            ],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_queuedtask_changelist"))
+        # then
+        self.assertContains(response, reverse("taskmonitor:admin_queued_task_purge"))
+
+    def test_should_not_show_button_without_permission(self):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_queuedtask"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_queuedtask_changelist"))
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("taskmonitor:admin_queued_task_purge"))
+
+
+class TestCsvDownloadPermission(TestCase):
+    def test_should_allow_download_with_permission(self):
+        # given
+        user = UserMainFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            reverse("taskmonitor:admin_taskmonitor_download_csv")
+        )
+        # then
+        self.assertEqual(response.status_code, 200)
+
+    def test_should_not_allow_download_without_permission(self):
+        # given
+        user = UserMainFactory(is_staff=True)
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            reverse("taskmonitor:admin_taskmonitor_download_csv")
+        )
+        # then
+        self.assertEqual(response.status_code, 403)
+
+
+@patch(MODULE_PATH + ".tasks.refresh_cached_data", spec=True)
+@patch(MODULE_PATH + ".cached_reports", spec=True)
+class TestReportsPermission(TestCase):
+    def _setup_reports(self, mock_cached_reports):
+        mock_cached_reports.report.return_value.data.return_value = {
+            "total_runs": 1,
+            "oldest_date": now(),
+            "newest_date": now(),
+        }
+        mock_cached_reports.report.return_value.last_update_at.return_value = now()
+        mock_cached_reports.report_data.return_value = []
+
+    def test_should_open_reports_page_with_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_taskmonitor_reports"))
+        # then
+        self.assertEqual(response.status_code, 200)
+
+    def test_should_show_task_logs_button_with_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=["taskmonitor.view_tasklog", "taskmonitor.view_taskreport"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_taskmonitor_reports"))
+        # then
+        self.assertContains(response, 'value="Task Logs"')
+
+    def test_should_not_show_task_logs_button_without_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_taskmonitor_reports"))
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'value="Task Logs"')
+
+    def test_should_not_allow_access_without_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
+        self.client.force_login(user)
+        cases = [
+            ("admin_taskmonitor_reports", []),
+            ("admin_taskmonitor_reports_clear_cache", []),
+            ("admin_taskmonitor_reports_recalculation", []),
+            ("admin_taskmonitor_report_json", ["tasks_basics"]),
+            ("admin_taskmonitor_report_html", ["tasks_basics"]),
+            ("admin_taskmonitor_report_debug", ["tasks_basics"]),
+        ]
+        for name, args in cases:
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}", args=args))
+                # then
+                self.assertEqual(response.status_code, 403)
+        mock_cached_reports.report_data.assert_not_called()
+        mock_cached_reports.clear_cache.assert_not_called()
+        mock_refresh_cached_data.apply_async.assert_not_called()
+
+
+class TestReportsButton(TestCase):
+    def test_should_show_button_with_permission(self):
+        # given
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=["taskmonitor.view_tasklog", "taskmonitor.view_taskreport"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_tasklog_changelist"))
+        # then
+        self.assertContains(response, reverse("taskmonitor:admin_taskmonitor_reports"))
+
+    def test_should_not_show_button_without_permission(self):
+        # given
+        user = UserMainFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_tasklog_changelist"))
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(
+            response, reverse("taskmonitor:admin_taskmonitor_reports")
+        )
+
+
+@patch(MODULE_PATH + ".TaskStatistic", spec=True)
+@patch(MODULE_PATH + ".celery_queues", spec=True)
+class TestClearCachePermission(TestCase):
+    def test_should_clear_queued_tasks_cache_with_permission(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_queuedtask"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_queued_task_clear_cache"))
+        # then
+        self.assertEqual(response.status_code, 302)
+        mock_celery_queues.tasks_cache.clear.assert_called_once_with()
+
+    def test_should_clear_statistics_cache_with_permission(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        # given
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskstatistic"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            reverse("taskmonitor:admin_taskmonitor_statistics_clear_cache")
+        )
+        # then
+        self.assertEqual(response.status_code, 302)
+        mock_TaskStatistic.objects.clear_cache.assert_called_once_with()
+
+    def test_should_not_clear_caches_without_permission(
+        self, mock_celery_queues, mock_TaskStatistic
+    ):
+        self.client.force_login(UserMainFactory(is_staff=True))
+        for name in (
+            "admin_queued_task_clear_cache",
+            "admin_taskmonitor_statistics_clear_cache",
+        ):
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}"))
+                # then
+                self.assertEqual(response.status_code, 403)
+        mock_celery_queues.tasks_cache.clear.assert_not_called()
+        mock_TaskStatistic.objects.clear_cache.assert_not_called()

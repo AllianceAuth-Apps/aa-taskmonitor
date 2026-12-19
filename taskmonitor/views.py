@@ -5,9 +5,10 @@ import csv
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from allianceauth import NAME as SITE_HEADER
 from allianceauth.services.hooks import get_extension_logger
@@ -27,6 +28,7 @@ logger = LoggerAddTag(get_extension_logger(__name__), __title__)
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_tasklog", raise_exception=True)
 def admin_taskmonitor_download_csv(request) -> StreamingHttpResponse:
     """Return all tasklogs as CSV file for download."""
     queryset = TaskLog.objects.order_by("pk")
@@ -51,6 +53,7 @@ def admin_taskmonitor_download_csv(request) -> StreamingHttpResponse:
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_reports(request):
     """Show the reports page."""
     report = cached_reports.report("tasks_basics")
@@ -75,6 +78,7 @@ def admin_taskmonitor_reports(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_reports_clear_cache(request):
     """Reload the reports page with cleared cache."""
     cached_reports.clear_cache()
@@ -83,6 +87,7 @@ def admin_taskmonitor_reports_clear_cache(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_reports_recalculation(request):
     """Start the reports recalculation."""
     tasks.refresh_cached_data.apply_async(priority=tasks.DEFAULT_TASK_PRIORITY)
@@ -98,6 +103,7 @@ def admin_taskmonitor_reports_recalculation(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_report_json(request, report_name: str):
     """Render report in JSON."""
     use_cache = request.GET.get("use_cache") != "false"
@@ -110,6 +116,7 @@ def admin_taskmonitor_report_json(request, report_name: str):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_report_html(request, report_name: str):
     """Render report in HTML."""
     use_cache = request.GET.get("use_cache") != "false"
@@ -126,6 +133,7 @@ def admin_taskmonitor_report_html(request, report_name: str):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_report_debug(request, report_name: str):
     """Render report in HTML."""
     try:
@@ -142,6 +150,8 @@ def admin_taskmonitor_report_debug(request, report_name: str):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.delete_queuedtask", raise_exception=True)
+@require_POST
 def admin_queued_task_purge(request):
     """Purge the task queue."""
     queue_length = celery_queues.queue_length()
@@ -152,6 +162,7 @@ def admin_queued_task_purge(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_queuedtask", raise_exception=True)
 def admin_queued_task_clear_cache(request):
     """Clear the cache for queued tasks."""
     celery_queues.tasks_cache.clear()
@@ -160,6 +171,7 @@ def admin_queued_task_clear_cache(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskstatistic", raise_exception=True)
 def admin_taskmonitor_statistics_clear_cache(request):
     """Reload the reports page with cleared cache."""
     TaskStatistic.objects.clear_cache()

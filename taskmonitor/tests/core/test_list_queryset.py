@@ -291,6 +291,24 @@ class TestOrderBy(TestCase):
         self.assertIsInstance(result, ListAsQuerySet)
         self.assertEqual(result, [t1, t3, t2])
 
+    def test_should_order_empty_values_last(self):
+        # given
+        obj_1 = QueuedTaskFactory.build(priority=None)
+        obj_2 = QueuedTaskFactory.build(priority=5)
+        obj_3 = QueuedTaskFactory.build(priority=None)
+        obj_4 = QueuedTaskFactory.build(priority=3)
+        qs = ListAsQuerySet([obj_1, obj_2, obj_3, obj_4], model=QueuedTask)
+        cases = [
+            ("priority", [obj_4, obj_2, obj_1, obj_3]),
+            ("-priority", [obj_2, obj_4, obj_1, obj_3]),
+        ]
+        for field, expected in cases:
+            with self.subTest(field=field):
+                # when
+                result = qs.order_by(field)
+                # then
+                self.assertListEqual(list(result), expected)
+
     def test_order_should_return_self_unchanged_when_no_params_given(self):
         # given
         t1 = QueuedTaskFactory.build(name="charlie")

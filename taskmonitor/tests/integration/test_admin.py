@@ -62,3 +62,24 @@ class TestUI(TestCase):
         response = self.client.get("/admin/taskmonitor/taskstatistic/")
         # then
         self.assertEqual(response.status_code, 200)
+
+    def test_should_show_statistics_page_for_tasks_without_runtime(self):
+        # given
+        TaskLogFactory(task_name="alpha.tasks.no_runtime", started=None, runtime=None)
+        self.client.force_login(self.user)
+        runtime_min_column = 6
+        cases = [
+            ("default order", {}),
+            ("ascending", {"o": runtime_min_column}),
+            ("descending", {"o": -runtime_min_column}),
+        ]
+        for name, params in cases:
+            with self.subTest(name):
+                TaskStatistic.objects.clear_cache()
+                # when
+                response = self.client.get("/admin/taskmonitor/taskstatistic/", params)
+                # then
+                self.assertContains(response, "alpha.tasks.no_runtime")
+                self.assertContains(
+                    response, '<td class="field-_runtime_min">-</td>', html=True
+                )

@@ -18,6 +18,7 @@ An Alliance Auth app for monitoring celery tasks.
 - [Screenshots](#screenshots)
 - [Installation](#installation)
 - [Command line utility](#command-line-utility)
+- [Permissions](#permissions)
 - [Settings](#settings)
 - [FAQ](#faq)
 - [Change Log](CHANGELOG.md)
@@ -125,6 +126,19 @@ To get an overview of available targets for a command run:
 ```bash
 python manage.py taskmonitorctl inspect --help
 ```
+
+## Permissions
+
+Task Monitor runs entirely on the admin site, so users need staff status to access it. Superusers have all permissions automatically. All other staff users need the permissions below.
+
+Name | Purpose | Code
+-- | -- | --
+Can view task log | User can see the task logs and download them as CSV file. | `taskmonitor.view_tasklog`
+Can delete task log | User can delete task logs. Also requires `taskmonitor.view_tasklog`. | `taskmonitor.delete_tasklog`
+Can view report | User can see and recalculate the reports. | `taskmonitor.view_taskreport`
+Can view task statistic | User can see the task statistics and clear their cache. | `taskmonitor.view_taskstatistic`
+Can view queued task | User can see the currently queued tasks and clear their cache. | `taskmonitor.view_queuedtask`
+Can delete queued task | User can purge the task queue. Also requires `taskmonitor.view_queuedtask` to see the button. | `taskmonitor.delete_queuedtask`
 
 ## Settings
 

@@ -228,7 +228,10 @@ class TaskLogAdmin(admin.ModelAdmin):
     def _timestamp(self, obj: TaskLog) -> str:
         return obj.timestamp_formatted
 
-    @admin.action(description="Delete selected entries (NO CONFIRMATION!")
+    @admin.action(
+        description="Delete selected entries (NO CONFIRMATION!)",
+        permissions=["delete"],
+    )
     def delete_selected_2(self, request, queryset):
         entries_count = queryset.count()
         queryset._raw_delete(queryset.db)
@@ -336,7 +339,9 @@ class TaskStatisticAdmin(admin.ModelAdmin):
         return self._format_float(obj.runtime_total)
 
     @staticmethod
-    def _format_float(value) -> str:
+    def _format_float(value: float | None) -> str:
+        if value is None:
+            return "-"
         return f"{value:,.2f}"
 
 

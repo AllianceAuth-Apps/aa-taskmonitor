@@ -23,7 +23,13 @@ jobs:
     strategy:
       matrix:
         django-version: ["42", "52"]
-        python-version: ["10", "11", "12"]
+        python-version: ["10", "11", "12", "13", "14"]
+        exclude:
+          # Django 4.2 / AA 4 do not support Python 3.13+
+          - django-version: "42"
+            python-version: "13"
+          - django-version: "42"
+            python-version: "14"
     steps:
       - name: Checkout code
         uses: actions/checkout@v6

@@ -58,7 +58,7 @@
                 <ul>
                     <li class="selected"><a class="tabLinks" href="#task-runs-by-state">Task runs by state</a></li>
                     <li><a class="tabLinks" href="#task-runs-by-app">Task runs by app</a></li>
-                    <li><a class="tabLinks" href="#task-througput">Througput</a></li>
+                    <li><a class="tabLinks" href="#task-throughput">Throughput</a></li>
                 </ul>
                 <h3>Top Apps</h3>
                 <ul>
@@ -99,7 +99,7 @@
                     {% include "admin/taskmonitor/report/chart_pie_partial.html" with report_name="task_runs_by_app" %}
                 </div>
 
-                <div id="task-througput" class="tabContent">
+                <div id="task-throughput" class="tabContent">
                     <h2>Completed tasks per minute</h2>
                     {% include "admin/taskmonitor/report/table_partial.html" with report_name="tasks_throughput" disable_percent="yes" %}
                 </div>
@@ -206,18 +206,9 @@
             event.target.parentNode.className += " selected";
         }));
 
-        if(window.location.hash) {
-            // activate tab from hash
-            tabLinks.forEach(el => {
-                if (el.hash == window.location.hash) {
-                    el.click();
-                }
-            });
-        } else {
-            // activate default tab
-            const selectedItems = document.querySelectorAll('.selected');
-            selectedItems.item(0).firstChild.click();
-        }
+        // activate tab from hash, or the first tab if there is no matching one
+        const currentLink = [...tabLinks].find(el => el.hash === window.location.hash);
+        (currentLink ?? tabLinks[0]).click();
 
     </script>
 

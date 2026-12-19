@@ -60,7 +60,8 @@ function isDarkMode() {
 	return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
 
-if (isDarkMode()) {
+const darkMode = isDarkMode();
+if (darkMode) {
 	// Dark mode styling
 	const normalTextColor = '#eeeeee'; //'#9F9F9F'
 	const backgroundColor = '#121212';
@@ -282,3 +283,10 @@ if (isDarkMode()) {
 
 // Apply the theme
 Highcharts.setOptions(Highcharts.theme);
+
+// Highcharts can't switch themes on existing charts, so reload the page
+new MutationObserver(() => {
+	if (isDarkMode() !== darkMode) {
+		location.reload();
+	}
+}).observe(document.documentElement, { attributeFilter: ['data-theme'] });

@@ -26,7 +26,10 @@ async function loadReport(containerId, url, render) {
 function loadChart(containerId, url, buildOptions) {
     return loadReport(containerId, url, async (response, container) => {
         const report = await response.json();
-        Highcharts.chart(container, buildOptions(report.data));
+        const chart = Highcharts.chart(container, buildOptions(report.data));
+
+        // Highcharts only follows the window size, but not e.g. the sidebar
+        new ResizeObserver(() => chart.reflow()).observe(container);
     });
 }
 

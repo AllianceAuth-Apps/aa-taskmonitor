@@ -250,6 +250,27 @@ class TestReportsPermission(TestCase):
         # then
         self.assertEqual(response.status_code, 200)
 
+    def test_should_show_admin_menu_and_sidebar(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        cases = [
+            ("admin_taskmonitor_reports", []),
+            ("admin_taskmonitor_report_debug", ["tasks_basics"]),
+        ]
+        for name, args in cases:
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}", args=args))
+                # then
+                self.assertContains(response, 'class="theme-toggle"')
+                self.assertContains(response, 'id="nav-sidebar"')
+
     def test_should_show_task_logs_button_with_permission(
         self, mock_cached_reports, mock_refresh_cached_data
     ):

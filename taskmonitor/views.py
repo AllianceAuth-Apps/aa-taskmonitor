@@ -3,7 +3,7 @@
 import csv
 
 from django.conf import settings
-from django.contrib import messages
+from django.contrib import admin, messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404, JsonResponse, StreamingHttpResponse
@@ -62,6 +62,7 @@ def admin_taskmonitor_reports(request):
     oldest_date = report_data["oldest_date"]
     newest_date = report_data["newest_date"]
     context = {
+        **admin.site.each_context(request),
         "title": "Reports",
         "site_header": SITE_HEADER,
         "cl": {"opts": TaskLog._meta},
@@ -141,6 +142,7 @@ def admin_taskmonitor_report_debug(request, report_name: str):
     except KeyError:
         raise Http404(f'No report with name: "{report_name}"') from None
     context = {
+        **admin.site.each_context(request),
         "title": "DEBUG Reports",
         "cl": {"opts": TaskLog._meta},
         "report_name": report_name,

@@ -26,7 +26,7 @@ classifiers = [
 dependencies = ["allianceauth>=4,<6", "humanize"]
 
 [project.optional-dependencies]
-test = ["coverage", "factory_boy", "allianceauth-app-utils>=1.33"]
+test = ["coverage", "factory_boy>=3.3,<4", "allianceauth-app-utils>=1.33"]
 
 [project.urls]
 Homepage = "https://github.com/AllianceAuth-Apps/aa-taskmonitor"

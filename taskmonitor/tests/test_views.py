@@ -39,7 +39,7 @@ class TestCsvViews(TestCase):
 
     def test_should_export_data_to_csv(self):
         # given
-        user = UserFactory(is_staff=True)
+        user = UserFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
         request = self.request_factory.get(
             reverse("taskmonitor:admin_taskmonitor_download_csv")
         )
@@ -96,7 +96,7 @@ class TestAdminUi(TestCase):
             "newest_date": now(),
         }
         TaskLogFactory()
-        user = UserFactory(is_staff=True)
+        user = UserFactory(is_staff=True, permissions=["taskmonitor.view_taskreport"])
         request = self.request_factory.get(
             reverse("taskmonitor:admin_taskmonitor_reports")
         )
@@ -198,3 +198,134 @@ class TestQueuedTaskPurgeButton(TestCase):
         # then
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, reverse("taskmonitor:admin_queued_task_purge"))
+
+
+class TestCsvDownloadPermission(TestCase):
+    def test_should_allow_download_with_permission(self):
+        # given
+        user = UserMainFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            reverse("taskmonitor:admin_taskmonitor_download_csv")
+        )
+        # then
+        self.assertEqual(response.status_code, 200)
+
+    def test_should_not_allow_download_without_permission(self):
+        # given
+        user = UserMainFactory(is_staff=True)
+        self.client.force_login(user)
+        # when
+        response = self.client.get(
+            reverse("taskmonitor:admin_taskmonitor_download_csv")
+        )
+        # then
+        self.assertEqual(response.status_code, 403)
+
+
+@patch(MODULE_PATH + ".tasks.refresh_cached_data", spec=True)
+@patch(MODULE_PATH + ".cached_reports", spec=True)
+class TestReportsPermission(TestCase):
+    def _setup_reports(self, mock_cached_reports):
+        mock_cached_reports.report.return_value.data.return_value = {
+            "total_runs": 1,
+            "oldest_date": now(),
+            "newest_date": now(),
+        }
+        mock_cached_reports.report.return_value.last_update_at.return_value = now()
+        mock_cached_reports.report_data.return_value = []
+
+    def test_should_open_reports_page_with_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_taskmonitor_reports"))
+        # then
+        self.assertEqual(response.status_code, 200)
+
+    def test_should_show_task_logs_button_with_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=["taskmonitor.view_tasklog", "taskmonitor.view_taskreport"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_taskmonitor_reports"))
+        # then
+        self.assertContains(response, 'value="Task Logs"')
+
+    def test_should_not_show_task_logs_button_without_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        # given
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(
+            is_staff=True, permissions=["taskmonitor.view_taskreport"]
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("taskmonitor:admin_taskmonitor_reports"))
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'value="Task Logs"')
+
+    def test_should_not_allow_access_without_permission(
+        self, mock_cached_reports, mock_refresh_cached_data
+    ):
+        self._setup_reports(mock_cached_reports)
+        user = UserMainFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
+        self.client.force_login(user)
+        cases = [
+            ("admin_taskmonitor_reports", []),
+            ("admin_taskmonitor_reports_clear_cache", []),
+            ("admin_taskmonitor_reports_recalculation", []),
+            ("admin_taskmonitor_report_json", ["tasks_basics"]),
+            ("admin_taskmonitor_report_html", ["tasks_basics"]),
+            ("admin_taskmonitor_report_debug", ["tasks_basics"]),
+        ]
+        for name, args in cases:
+            with self.subTest(view=name):
+                # when
+                response = self.client.get(reverse(f"taskmonitor:{name}", args=args))
+                # then
+                self.assertEqual(response.status_code, 403)
+        mock_cached_reports.report_data.assert_not_called()
+        mock_cached_reports.clear_cache.assert_not_called()
+        mock_refresh_cached_data.apply_async.assert_not_called()
+
+
+class TestReportsButton(TestCase):
+    def test_should_show_button_with_permission(self):
+        # given
+        user = UserMainFactory(
+            is_staff=True,
+            permissions=["taskmonitor.view_tasklog", "taskmonitor.view_taskreport"],
+        )
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_tasklog_changelist"))
+        # then
+        self.assertContains(response, reverse("taskmonitor:admin_taskmonitor_reports"))
+
+    def test_should_not_show_button_without_permission(self):
+        # given
+        user = UserMainFactory(is_staff=True, permissions=["taskmonitor.view_tasklog"])
+        self.client.force_login(user)
+        # when
+        response = self.client.get(reverse("admin:taskmonitor_tasklog_changelist"))
+        # then
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(
+            response, reverse("taskmonitor:admin_taskmonitor_reports")
+        )

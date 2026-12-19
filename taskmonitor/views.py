@@ -28,6 +28,7 @@ logger = LoggerAddTag(get_extension_logger(__name__), __title__)
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_tasklog", raise_exception=True)
 def admin_taskmonitor_download_csv(request) -> StreamingHttpResponse:
     """Return all tasklogs as CSV file for download."""
     queryset = TaskLog.objects.order_by("pk")
@@ -52,6 +53,7 @@ def admin_taskmonitor_download_csv(request) -> StreamingHttpResponse:
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_reports(request):
     """Show the reports page."""
     report = cached_reports.report("tasks_basics")
@@ -76,6 +78,7 @@ def admin_taskmonitor_reports(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_reports_clear_cache(request):
     """Reload the reports page with cleared cache."""
     cached_reports.clear_cache()
@@ -84,6 +87,7 @@ def admin_taskmonitor_reports_clear_cache(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_reports_recalculation(request):
     """Start the reports recalculation."""
     tasks.refresh_cached_data.apply_async(priority=tasks.DEFAULT_TASK_PRIORITY)
@@ -99,6 +103,7 @@ def admin_taskmonitor_reports_recalculation(request):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_report_json(request, report_name: str):
     """Render report in JSON."""
     use_cache = request.GET.get("use_cache") != "false"
@@ -111,6 +116,7 @@ def admin_taskmonitor_report_json(request, report_name: str):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_report_html(request, report_name: str):
     """Render report in HTML."""
     use_cache = request.GET.get("use_cache") != "false"
@@ -127,6 +133,7 @@ def admin_taskmonitor_report_html(request, report_name: str):
 
 @login_required
 @staff_member_required
+@permission_required("taskmonitor.view_taskreport", raise_exception=True)
 def admin_taskmonitor_report_debug(request, report_name: str):
     """Render report in HTML."""
     try:

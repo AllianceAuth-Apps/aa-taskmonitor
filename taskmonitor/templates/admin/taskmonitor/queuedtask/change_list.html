@@ -11,8 +11,7 @@
 {% block object-tools-items %}
     {{ block.super }}
     <li>
-        <a href="{% url 'taskmonitor:admin_queued_task_clear_cache' %}"
-            class="btn btn-high">
+        <a href="{% url 'taskmonitor:admin_queued_task_clear_cache' %}">
             {% translate "Clear cache" %}
         </a>
     </li>

@@ -6,7 +6,12 @@
     {% include "admin/taskmonitor/report/div_chart_partial.html" with data_id=data_id %}
     <script>
         fetch("{% url 'taskmonitor:admin_taskmonitor_report_json' report_name %}")
-            .then((response) => response.json())
+            .then((response) => {
+                if (response.ok) {
+                    return response.json();
+                }
+                throw new Error(`${response.status} ${response.statusText}: ${response.url}`);
+            })
             .then((data) => {
                 Highcharts.chart('{{ data_id }}-container', {
                     chart: {
@@ -32,6 +37,10 @@
                     },
                     series: data.data,
                     });
+            })
+            .catch((error) => {
+                let div = document.getElementById("{{ data_id }}-container");
+                div.innerHTML = `<p class="text-danger">${error}</p>`
             });
     </script>
 </figure>

@@ -34,6 +34,12 @@
     text-align: right;
 }
 
+/* keep the indentation of tracebacks and JSON data */
+.readonly code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
 /* object tools: Django styles links only, so buttons need the same look */
 
 .object-tools-button {

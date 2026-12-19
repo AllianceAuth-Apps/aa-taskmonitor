@@ -1,73 +1,46 @@
-# Task Monitor
+<div align="center">
 
-An Alliance Auth app for monitoring celery tasks.
+<h1>Task Monitor</h1>
 
 [![release](https://img.shields.io/pypi/v/aa-taskmonitor?label=release)](https://pypi.org/project/aa-taskmonitor/)
 [![python](https://img.shields.io/pypi/pyversions/aa-taskmonitor)](https://pypi.org/project/aa-taskmonitor/)
-[![django](https://img.shields.io/pypi/djversions/aa-taskmonitor?label=django)](https://pypi.org/project/aa-taskmonitor/)
+[![alliance auth](https://img.shields.io/badge/alliance_auth-4.x_%7C_5.x-blue)](https://gitlab.com/allianceauth/allianceauth)
 [![CI/CD](https://github.com/AllianceAuth-Apps/aa-taskmonitor/actions/workflows/ci-cd.yaml/badge.svg)](https://github.com/AllianceAuth-Apps/aa-taskmonitor/actions/workflows/ci-cd.yaml)
 [![codecov](https://codecov.io/github/AllianceAuth-Apps/aa-taskmonitor/graph/badge.svg?token=KKl7c1qjGT)](https://codecov.io/github/AllianceAuth-Apps/aa-taskmonitor)
-[![license](https://img.shields.io/badge/license-MIT-green)](https://github.com/AllianceAuth-Apps/aa-taskmonitor#MIT-1-ov-file)
-[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
-[![chat](https://img.shields.io/discord/790364535294132234)](https://discord.gg/zmh52wnfvM)
 
-## Contents
+Monitor your Celery tasks and quickly find out why a task failed.
 
-- [Features](#features)
-- [Screenshots](#screenshots)
-- [Installation](#installation)
-- [Command line utility](#command-line-utility)
-- [Permissions](#permissions)
-- [Settings](#settings)
-- [FAQ](#faq)
-- [Change Log](CHANGELOG.md)
+**[Installation](#installation)** · **[Settings](#settings)** · **[Discord](https://discord.gg/zmh52wnfvM)**
+
+<img src="https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/task_logs.png" width="700" alt="Task Monitor task log">
+<br><br>
+
+</div>
 
 ## Features
 
-Task Monitor enables administrators to monitor celery tasks running on their system.
+- **Task log**: See all recently executed Celery tasks, including failed and retried ones, narrow them down with search and filters, and export them as CSV file
+- **Task details**: See the parameters, result, exception and full traceback of each task
+- **Task queue**: See which tasks are currently waiting to be executed
+- **Reports & statistics**: Spot trends and outliers with charts, and compare runs, failures and runtimes of all tasks
+- **CLI tool**: Inspect and purge task logs and the queue from the command line
 
-- Creates a log of all recently executed celery tasks including failed and retried tasks.
-- Stores many details in task logs to support the analysis of potential celery issues, including the parameters a task with called with and complete exception messages
-- Keeps the storage needs in check by automatically deleting older task logs and removing likely bloat from the collected data (but can also be turned off)
-- Admins can investigate task log with search & filters
-- Admins can view details for each task log incl. exceptions and trace logs
-- Admins can review reports with charts providing answers to common questions, e.g:
-  - How many tasks have failed/retried?
-  - How many tasks where run by each of my apps?
-  - Which are the most frequent tasks?
-  - Which tasks have the longest runtime?
-  - Which tasks failed the most?
-  - How much backlog do I have in task queue over time?
-- Admins can export all task logs to a CSV file for further analysis with 3rd party tools (e.g. Google sheets)
-- Admins can see detailed statistics for all tasks
-- Command line utility to manage task logs and queue directly
+> [!NOTE]
+> Task Monitor is an app for [Alliance Auth](https://gitlab.com/allianceauth/allianceauth), the popular community platform for managing EVE Online groups. You need a running Alliance Auth installation to use it.
 
-## Screenshots
+Task details | Task statistics
+:--: | :--:
+[![Task details](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/task_log_details.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/task_log_details.png) | [![Task statistics](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/task_statistics.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/task_statistics.png)
+**Report: Task runs by app** | **Report: Top tasks**
+[![Report: Task runs by app](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/report_task_runs_by_app.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/report_task_runs_by_app.png) | [![Report: Top tasks](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/report_top_tasks.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/report_top_tasks.png)
+**Report: Throughput by app** | **Queued tasks**
+[![Report: Throughput by app](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/report_throughput_by_app.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/report_throughput_by_app.png) | [![Queued tasks](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/queued_tasks.png)](https://raw.githubusercontent.com/AllianceAuth-Apps/aa-taskmonitor/main/assets/queued_tasks.png)
 
-### Full log of all recently executed tasks
-
-![task log](https://i.imgur.com/jo1McnJ.png)
-
-### View details for each task incl. exception tracelogs
-
-![task log](https://i.imgur.com/3XMc8Zi.png)
-
-### Example chart in reports
-
-![task log](https://i.imgur.com/OrVmZXT.png)
-
-### View detailed statistics for all tasks
-
-![task log](https://imgpile.com/images/GQ58Wj.png)
+*All task runs and errors shown are fake.*
 
 ## Installation
 
-### Step 1 - Check prerequisites
-
-Task Monitor is a plugin for Alliance Auth. If you don't have Alliance Auth running already, please install it first before proceeding. (see the official [AA installation guide](https://allianceauth.readthedocs.io/en/latest/installation/auth/allianceauth/) for details)
-
-### Step 2 - Install app
+### Step 1 - Install app
 
 Make sure you are in the virtual environment (venv) of your Alliance Auth installation. Then install the newest release from PyPI:
 
@@ -75,57 +48,72 @@ Make sure you are in the virtual environment (venv) of your Alliance Auth instal
 pip install aa-taskmonitor
 ```
 
-### Step 3 - Configure Auth settings
+### Step 2 - Configure settings
 
-Configure your Auth settings (`local.py`) as follows:
+Add `'taskmonitor'` to `INSTALLED_APPS` in your `local.py`.
 
-- Add `'taskmonitor'` to `INSTALLED_APPS`
-- Optional: Add additional settings if you want to change any defaults. See [Settings](#settings) for the full list.
+You can add additional settings if you want to change any defaults. See [Settings](#settings) for the full list.
 
-### Step 4 - Finalize App installation
+### Step 3 - Finalize installation
 
-Run migrations & copy static files
+Run migrations:
 
 ```bash
 python manage.py migrate
+```
+
+Copy static files:
+
+```bash
 python manage.py collectstatic --noinput
 ```
 
 Restart your supervisor services for Auth.
 
-## Command line utility
+You can now find Task Monitor on the admin site. To give access to staff users who are not superusers, see [Permissions](#permissions).
 
-You can manage your logs and queue also directly via a command line utility.
+## Updating
 
-The basic syntax for using the utility is:
-
-```bash
-python manage.py taskmonitorctl {command} {target}
-```
-
-For example you can inspect your logs with:
+Make sure you are in the virtual environment (venv) of your Alliance Auth installation. Then install the newest release from PyPI:
 
 ```bash
-python manage.py taskmonitorctl inspect logs
+pip install -U aa-taskmonitor
 ```
 
-Or for example you can purge your task queue with:
+Run migrations:
 
 ```bash
-python manage.py taskmonitorctl purge queue --all
+python manage.py migrate
 ```
 
-To get an overview of available commands run:
+Copy static files:
 
 ```bash
-python manage.py taskmonitorctl --help
+python manage.py collectstatic --noinput
 ```
 
-To get an overview of available targets for a command run:
+Restart your supervisor services for Auth.
+
+### Upgrading from Alliance Auth 4 to 5 with MariaDB
+
+Django 5 stores some fields differently on MariaDB, so you need to recreate the tables of Task Monitor. Otherwise you may see this error in your worker logs: `Data too long for column 'parent_id'`.
+
+> [!WARNING]
+> This deletes all task logs.
+
+Remove the tables, ideally before you upgrade Alliance Auth:
 
 ```bash
-python manage.py taskmonitorctl inspect --help
+python manage.py migrate taskmonitor zero
 ```
+
+Create the tables again after the upgrade:
+
+```bash
+python manage.py migrate
+```
+
+Restart your supervisor services for Auth.
 
 ## Permissions
 
@@ -142,51 +130,71 @@ Can delete queued task | User can purge the task queue. Also requires `taskmonit
 
 ## Settings
 
-Here is a list of available settings for this app. They can be configured by adding them to your AA settings file (`local.py`).
+All settings are optional. To change a default, add the setting to your `local.py` and restart your supervisor services.
 
-Note that all settings are optional and the app will use the documented default settings if they are not used.
+Name | Description | Default
+-- | -- | --
+`TASKMONITOR_APP_NAME_MAPPING_CONFIG` | Shows the tasks of several apps under one app name. See [below](#app-name-mapping) for an example. | `{}`
+`TASKMONITOR_DATA_MAX_AGE` | Maximum age of task logs in hours. Older logs are deleted automatically. | `24`
+`TASKMONITOR_DELETE_STALE_BATCH_SIZE` | Number of old task logs that are deleted together in one batch. | `5000`
+`TASKMONITOR_ENABLED` | Whether tasks are logged. | `True`
+`TASKMONITOR_HOUSEKEEPING_FREQUENCY` | How often old task logs are deleted, in minutes. | `30`
+`TASKMONITOR_QUEUED_TASKS_ADMIN_LIMIT` | The list of queued tasks is hidden when the queue reaches this size. This prevents crashes caused by high memory consumption. | `100000`
+`TASKMONITOR_QUEUED_TASKS_CACHE_TIMEOUT` | How long queued tasks are cached, in seconds. `0` turns the cache off. | `10`
+`TASKMONITOR_REPORTS_MAX_AGE` | How long reports are cached, in minutes. | `60`
+`TASKMONITOR_REPORTS_MAX_TOP` | Maximum number of items in the top reports, e.g. `10` shows the top ten. | `20`
+`TASKMONITOR_TRUNCATE_NESTED_DATA` | Whether nested data in task parameters and results is truncated. See the [FAQ](#what-does-data-truncation-do) for details. | `True`
 
-Name|Description|Default
---|--|--
-`TASKMONITOR_APP_NAME_MAPPING_CONFIG`|Ability to map tasks to the same app name. Map must be a dictionary with string keys and list of strings as value. All app names in the list will be replaced by it's key.|`{}`
-`TASKMONITOR_DATA_MAX_AGE`|Max age of logged tasks in hours. Older logs be deleted automatically.|`24`
-`TASKMONITOR_DELETE_STALE_BATCH_SIZE`|Size of task logs deleted together in one batch.|`5000`
-`TASKMONITOR_ENABLED`|Global switch to enable/disable task monitor.|`True`
-`TASKMONITOR_HOUSEKEEPING_FREQUENCY`|Frequency of house keeping runs in minutes.|`30`
-`TASKMONITOR_QUEUED_TASKS_ADMIN_LIMIT`|The admin page will stop showing the list of queued tasks above this limit to protect against crashing caused by too high memory consumption.|`100000`
-`TASKMONITOR_QUEUED_TASKS_CACHE_TIMEOUT`|Timeout for caching queued tasks in seconds. 0 will deactivate the cache.|`10`
-`TASKMONITOR_REPORTS_MAX_AGE`|Max age of cached reports in minutes.|`60`
-`TASKMONITOR_REPORTS_MAX_TOP`|Max items to show in the top reports. e.g. 10 will shop the top ten items.|`20`
-`TASKMONITOR_TRUNCATE_NESTED_DATA`|Whether deeply nested task params and results are truncated.|`True`
+### App name mapping
+
+The keys are the app names to show, the values are lists of the app names to replace. This example shows all tasks from `my_app_core` and `my_app_extra` under `my_app`:
+
+```python
+TASKMONITOR_APP_NAME_MAPPING_CONFIG = {"my_app": ["my_app_core", "my_app_extra"]}
+```
+
+## Management Commands
+
+Run the commands with `python manage.py`, e.g. `python manage.py taskmonitorctl inspect logs`.
+
+Name | Description
+-- | --
+`taskmonitorctl inspect logs` | Show the number of task logs and the storage they use
+`taskmonitorctl inspect queue` | Show the number of queued tasks by app and by task
+`taskmonitorctl inspect settings` | Show the current settings
+`taskmonitorctl purge logs --all` | Delete all task logs
+`taskmonitorctl purge queue --all` | Delete all tasks from the queue
+`taskmonitorctl purge queue --app-name NAME` | Delete all tasks of an app from the queue
+`taskmonitorctl purge queue --task-id ID` | Delete the task with this ID from the queue
+`taskmonitorctl purge queue --task-name NAME` | Delete all tasks with this name from the queue
+
+The purge commands ask for confirmation first.
+
+> [!TIP]
+> Run any command with `-h` to see all options.
 
 ## FAQ
 
-### Is it possible to store task logs longer then for just 24 hours?
+### Can I keep task logs for longer than 24 hours?
 
-Yes, there is a setting, which you can increase according to your needs. However, please keep in mind that your storage needs will increase accordingly. The current approx. usage is 0.5 KB per entry, so e.g. you need approx. 500 MB to store 1.000.000 task logs. Note that you can use the command line utility to find out how much space your logs are currently using.
+Yes, with the setting `TASKMONITOR_DATA_MAX_AGE`. Please keep in mind that this needs more storage: a task log takes about 0.5 KB, so 1,000,000 task logs need about 500 MB. You can check the current size with `taskmonitorctl inspect logs`.
 
-### How is this app different from celery analytics?
+### What does data truncation do?
 
-Celery Analytics seams to be designed mainly as data source for reports on Grafana. It apparently works great if you want to integrate analysis about your task executions into a Grafana dashboards. But it's usability without Grafana is limited.
+It removes nested data from the parameters and results of a task before they are stored. This saves storage and makes the task logs easier to read. You can turn it off with the setting `TASKMONITOR_TRUNCATE_NESTED_DATA`.
 
-Task Monitor on the other hand aims to be fully functional standalone by providing reports and many useful features for analyzing your task logs directly on the admin site. It also provides a more complete picture, since Celery Analytics ignores retried tasks.
+Data | Before | After
+-- | -- | --
+Args | `[1, [2, 3], 4]` | `[1, [], 4]`
+Kwargs | `{"a": [1, 2], "b": 3}` | `{"a": [], "b": 3}`
+Result | `[[], [], []]` | `[]`
 
-## How is this app different from celery's flower?
+### How is this app different from Flower?
 
-Flower offers more detailed and technical information about task runs and might  therefore be more most for developers. However, it not designed to store a larger number of task logs (default is only 10K) and is appears therefore to be less suited for Alliance Auth, where you typically have 100K+ tasks per day.
+[Flower](https://flower.readthedocs.io/en/latest/) shows more technical details and also the tasks that are currently running, which makes it a good choice for developers. However, it is not designed to store a large number of task logs. Task Monitor is a better fit for Alliance Auth, where 100,000 or more tasks per day are common.
 
-## What does data truncating do exactly?
+## Support & Contribution
 
-Task Monitor has data truncating enabled by default. It is applied when storing args, kwargs and results in task logs. This helps to reduce the storage consumptions and also makes the task log better readable. But it can be turned off.
+For bugs and feature requests, please open an [issue](https://github.com/AllianceAuth-Apps/aa-taskmonitor/issues). For questions, join our [Discord](https://discord.gg/zmh52wnfvM) server.
 
-Task args are truncated by clearing all nested containers.
-
-Example: `[1, [2, 3], 4]` becomes `[1, [], 4]`
-
-Task kwargs are truncated by clearing all nested containers in values.
-
-Example: `{"a": [1, 2], "b": 3}` becomes `{"a": [], "b": 3}`
-
-Finally, task results are truncated like args and kwargs depending on their type. In addition lists of empty containers are compressed.
-
-Example: `[ [], [], [] ]` becomes `[]`
+Contributions are welcome! Please discuss your idea on Discord first.
